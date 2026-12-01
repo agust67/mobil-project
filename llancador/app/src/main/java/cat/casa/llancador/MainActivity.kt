@@ -98,11 +98,15 @@ class MainActivity : AppCompatActivity() {
             demanarRolsSiCal()
         }
 
-    /** Cada mig minut comprovem si ha començat o acabat el mode nit. */
+    /**
+     * Cada mig minut comprovem si ha començat o acabat el mode nit,
+     * i si toca baixar la configuració del servidor (com a molt cada 15 minuts).
+     */
     private val rellotge = Handler(Looper.getMainLooper())
     private val revisarModeNit = object : Runnable {
         override fun run() {
             mostrarApps()
+            baixarConfig()
             rellotge.postDelayed(this, 30_000)
         }
     }
@@ -134,6 +138,11 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, ComFuncionaActivity::class.java))
         }
         botoTreure.setOnClickListener { deixarDeSerPropietari() }
+        // Proves: tocar la línia d'estat baixa la configuració del servidor ara mateix.
+        textEstat.setOnClickListener {
+            Toast.makeText(this, R.string.baixant_config, Toast.LENGTH_SHORT).show()
+            baixarConfig(forcar = true)
+        }
         // Proves: cada toc passa per segons l'horari → forçar nit → forçar dia → ...
         botoModeNit.setOnClickListener {
             Normes.forcarModeNit = when (Normes.forcarModeNit) {
@@ -170,6 +179,17 @@ class MainActivity : AppCompatActivity() {
         demanarRolsSiCal()
         mostrarApps()
         mostrarEstat()
+    }
+
+    /** Baixa la configuració del servidor si cal; si ha canviat, torna a dibuixar l'inici. */
+    private fun baixarConfig(forcar: Boolean = false) {
+        ServidorConfig.actualitzarSiCal(this, forcar) { canviat ->
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (canviat) mostrarApps()
+                mostrarEstat()
+            }
+        }
     }
 
     /** Dibuixa les apps permeses en files de quatre. Al mode nit, només les de nit. */
@@ -285,7 +305,8 @@ class MainActivity : AppCompatActivity() {
             getString(
                 if (tenimRol(RoleManager.ROLE_CALL_REDIRECTION)) R.string.estat_sortints_si
                 else R.string.estat_sortints_no
-            )
+            ),
+            ServidorConfig.estat(this)
         )
         botoTreure.visibility = if (somPropietaris) View.VISIBLE else View.GONE
         botoModeNit.setText(
