@@ -17,8 +17,8 @@ data class HorariNit(val inici: LocalTime, val fi: LocalTime, val grupsPermesos:
 /**
  * Configuració del llançador.
  *
- * De moment es llegeix del fitxer `assets/configuracio.json` que va dins de l'app.
- * Més endavant vindrà del servidor del homelab (i es podrà canviar des de HA).
+ * Primer es llegeix la còpia baixada del servidor de casa (vegeu [ServidorConfig]).
+ * Si encara no n'hi ha cap, es fa servir `assets/configuracio.json`, que va dins de l'app.
  */
 data class Configuracio(
     val contactes: List<Contacte>,
@@ -34,12 +34,25 @@ data class Configuracio(
         /** Apps per defecte si la configuració no en diu res. */
         private val APPS_PER_DEFECTE = listOf("telefon", "llanterna")
 
-        /** Llegeix la configuració. Si el fitxer falla, torna una configuració buida. */
-        fun llegir(context: Context): Configuracio = try {
-            val text = context.assets.open(FITXER).bufferedReader().use { it.readText() }
-            desdeJson(text)
-        } catch (e: Exception) {
-            Configuracio(contactes = emptyList(), apps = APPS_PER_DEFECTE, modeNit = null)
+        /**
+         * Llegeix la configuració: la còpia del servidor si n'hi ha, si no la de l'app.
+         * Si tot falla, torna una configuració buida.
+         */
+        fun llegir(context: Context): Configuracio {
+            val copia = ServidorConfig.fitxerCopia(context)
+            if (copia.exists()) {
+                try {
+                    return desdeJson(copia.readText())
+                } catch (e: Exception) {
+                    // Còpia malmesa: continuem amb la de l'app.
+                }
+            }
+            return try {
+                val text = context.assets.open(FITXER).bufferedReader().use { it.readText() }
+                desdeJson(text)
+            } catch (e: Exception) {
+                Configuracio(contactes = emptyList(), apps = APPS_PER_DEFECTE, modeNit = null)
+            }
         }
 
         /** Converteix el text JSON en una configuració. */
