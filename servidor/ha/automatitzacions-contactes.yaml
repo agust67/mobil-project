@@ -49,7 +49,7 @@ actions:
 
 # --- 2. Resposta: el botó de la notificació afegeix el contacte a la llista ---
 alias: Mòbil · resposta a petició de contacte
-description: Afegeix el contacte a «Mòbil família», «Mòbil amics» o «Mòbil denegats» segons el botó.
+description: Afegeix el contacte a «Mòbil família» o «Mòbil amics» segons el botó.
 mode: queued
 triggers:
   - trigger: event
@@ -80,15 +80,6 @@ actions:
           - action: todo.add_item
             target:
               entity_id: todo.mobil_amics
-            data:
-              item: "{{ nom }} {{ telefon }}"
-      - conditions:
-          - condition: template
-            value_template: "{{ decisio == 'MOBIL_DENEGAR' }}"
-        sequence:
-          - action: todo.add_item
-            target:
-              entity_id: todo.mobil_denegats
             data:
               item: "{{ nom }} {{ telefon }}"
   # Treu l'avís pendent de HA i confirma què s'ha fet.

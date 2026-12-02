@@ -27,9 +27,7 @@ data class Configuracio(
     /** Mode nit, o null si no n'hi ha. */
     val modeNit: HorariNit?,
     /** Adreça on s'envien les peticions de contactes nous (webhook de HA), o null si no n'hi ha. */
-    val peticionsUrl: String? = null,
-    /** Números que els pares han denegat (llista «Mòbil denegats» de HA). */
-    val denegats: List<String> = emptyList()
+    val peticionsUrl: String? = null
 ) {
 
     companion object {
@@ -92,9 +90,7 @@ data class Configuracio(
 
             val peticionsUrl = arrel.optString("peticions_url").takeIf { it.isNotBlank() }
 
-            val denegats = arrel.optJSONArray("denegats")?.let { textos(it) } ?: emptyList()
-
-            return Configuracio(contactes, apps, modeNit, peticionsUrl, denegats)
+            return Configuracio(contactes, apps, modeNit, peticionsUrl)
         }
 
         private fun textos(llista: JSONArray): List<String> =

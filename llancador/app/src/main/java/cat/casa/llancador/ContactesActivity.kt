@@ -124,11 +124,9 @@ class ContactesActivity : AppCompatActivity() {
             fila.alpha = 0.5f
             val inicial = fila.findViewById<TextView>(R.id.inicial_contacte)
             inicial.text = pendent.nom.take(1).uppercase()
-            inicial.background = cercle(if (pendent.denegat) COLOR_DENEGAT else Color.GRAY)
-            fila.findViewById<TextView>(R.id.nom_contacte).text = getString(
-                if (pendent.denegat) R.string.contacte_denegat else R.string.contacte_pendent,
-                pendent.nom
-            )
+            inicial.background = cercle(Color.GRAY)
+            fila.findViewById<TextView>(R.id.nom_contacte).text =
+                getString(R.string.contacte_pendent, pendent.nom)
             fila.findViewById<View>(R.id.boto_trucar).visibility = View.GONE
             fila.findViewById<View>(R.id.boto_xat).visibility = View.GONE
             llista.addView(fila)
@@ -139,7 +137,7 @@ class ContactesActivity : AppCompatActivity() {
     private fun obrirProposarContacte() {
         val config = Configuracio.llegir(this)
         val url = config.peticionsUrl ?: return
-        if (PeticionsContacte.quantesPendents(this, config) >= PeticionsContacte.MAXIM_PENDENTS) {
+        if (PeticionsContacte.pendents(this, config).size >= PeticionsContacte.MAXIM_PENDENTS) {
             Toast.makeText(
                 this,
                 getString(R.string.error_massa_pendents, PeticionsContacte.MAXIM_PENDENTS),
@@ -182,8 +180,6 @@ class ContactesActivity : AppCompatActivity() {
                 when {
                     nom.isEmpty() -> campNom.error = getString(R.string.error_nom)
                     telefon == null -> campTelefon.error = getString(R.string.error_telefon)
-                    PeticionsContacte.esDenegat(config, telefon) ->
-                        campTelefon.error = getString(R.string.error_denegat)
                     PeticionsContacte.jaExisteix(this, config, telefon) ->
                         campTelefon.error = getString(R.string.error_ja_existeix)
                     else -> {
@@ -242,9 +238,6 @@ class ContactesActivity : AppCompatActivity() {
     }
 
     private companion object {
-        /** Color de la inicial d'una petició denegada. */
-        val COLOR_DENEGAT = Color.rgb(0xC6, 0x28, 0x28)
-
         /** Colors per als cercles de les inicials, per torns. */
         val COLORS_INICIALS = intArrayOf(
             Color.rgb(0xE9, 0x1E, 0x63), // magenta

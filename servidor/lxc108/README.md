@@ -21,7 +21,5 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
    - `input_datetime.mode_nit_inici` i `input_datetime.mode_nit_fi` (horari del mode nit).
    - Llistes de tasques `todo.mobil_familia` i `todo.mobil_amics`: cada línia és `Nom 600000001`.
      Una línia marcada com a feta vol dir contacte desactivat.
-   - Llista `todo.mobil_denegats`: números que els pares han denegat. Al mòbil, la petició surt com a
-     «no autoritzat» 24 hores i no es pot tornar a demanar. Esborrar-ne la línia permet tornar-ho a demanar.
 2. Escriu `/var/www/mobil/configuracio.json` només si ha canviat. Si HA falla o no torna cap contacte, no toca res.
 3. El mòbil el baixa de `http://192.168.1.26/configuracio.json` en obrir l'inici i cada 15 minuts.
