@@ -25,7 +25,9 @@ data class Configuracio(
     /** Apps que surten a l'inici, per ordre: telefon, llanterna, rellotge, calculadora, camera. */
     val apps: List<String>,
     /** Mode nit, o null si no n'hi ha. */
-    val modeNit: HorariNit?
+    val modeNit: HorariNit?,
+    /** Adreça on s'envien les peticions de contactes nous (webhook de HA), o null si no n'hi ha. */
+    val peticionsUrl: String? = null
 ) {
 
     companion object {
@@ -86,7 +88,9 @@ data class Configuracio(
                 )
             }
 
-            return Configuracio(contactes, apps, modeNit)
+            val peticionsUrl = arrel.optString("peticions_url").takeIf { it.isNotBlank() }
+
+            return Configuracio(contactes, apps, modeNit, peticionsUrl)
         }
 
         private fun textos(llista: JSONArray): List<String> =
