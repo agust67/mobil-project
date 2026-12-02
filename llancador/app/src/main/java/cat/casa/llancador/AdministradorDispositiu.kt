@@ -111,10 +111,10 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
             if (esVersioDesenvolupament(context)) RESTRICCIONS
             else RESTRICCIONS + RESTRICCIONS_DEFINITIVA
 
-        /** Coses que el nen no pot canviar, ni des del panell de dalt ni des d'Ajustos. */
         /** Zona horària fixa del mòbil. */
         private const val ZONA_HORARIA = "Europe/Madrid"
 
+        /** Coses que el nen no pot canviar, ni des del panell de dalt ni des d'Ajustos. */
         private val RESTRICCIONS = listOf(
             UserManager.DISALLOW_CONFIG_WIFI,             // configurar xarxes wifi
             UserManager.DISALLOW_CHANGE_WIFI_STATE,       // encendre o apagar la wifi
