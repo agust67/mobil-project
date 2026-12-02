@@ -1,0 +1,8 @@
+[Unit]
+Description=Genera la configuració del mòbil a partir de HA
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/generar-config-mobil

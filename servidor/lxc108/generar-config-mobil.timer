@@ -1,0 +1,9 @@
+[Unit]
+Description=Genera la configuració del mòbil cada minut
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target
