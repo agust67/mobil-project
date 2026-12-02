@@ -12,7 +12,8 @@ import kotlin.concurrent.thread
 /**
  * Baixa la configuració del servidor de casa (LXC 108 «gestio») i en guarda una còpia.
  *
- * - Es prova en arrencar l'inici i, després, com a molt cada 15 minuts.
+ * - Es prova en arrencar l'inici i, després, com a molt cada 15 minuts
+ *   (cada minut si l'últim intent ha fallat).
  * - Només es guarda si el fitxer és un JSON que el llançador entén.
  *   Si el servidor no respon o envia un fitxer dolent, es continua amb la còpia anterior.
  */
@@ -22,6 +23,9 @@ object ServidorConfig {
     const val URL_CONFIG = "http://192.168.1.26/configuracio.json"
 
     private const val CADA_MS = 15 * 60 * 1000L
+
+    /** Si l'últim intent ha fallat (p. ex. la xarxa encara no estava a punt), es torna a provar abans. */
+    private const val REINTENT_MS = 60 * 1000L
     private const val TEMPS_ESPERA_MS = 10_000
 
     /** Nom de la còpia local, dins de la carpeta privada de l'app. */
@@ -47,7 +51,8 @@ object ServidorConfig {
         val ara = System.currentTimeMillis()
         val darrerIntent = prefs.getLong(CLAU_DARRER_INTENT, 0L)
         if (baixant) return
-        if (!forcar && ara - darrerIntent < CADA_MS) return
+        val espera = if (prefs.contains(CLAU_DARRER_ERROR)) REINTENT_MS else CADA_MS
+        if (!forcar && ara - darrerIntent < espera) return
 
         baixant = true
         prefs.edit().putLong(CLAU_DARRER_INTENT, ara).apply()
