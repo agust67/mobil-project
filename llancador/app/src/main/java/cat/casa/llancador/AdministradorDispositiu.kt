@@ -72,7 +72,7 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
 
             for (restriccio in restriccions(context)) gestor.addUserRestriction(admin, restriccio)
             gestor.setAutoTimeEnabled(admin, true)
-            // Sempre l'hora d'Espanya (el mode nit depèn de l'hora local), també a l'estranger
+            // Sempre l'hora de Catalunya (el mode nit depèn de l'hora local), també a l'estranger
             // o a l'emulador, que va en UTC. Per fixar la zona cal treure la zona automàtica.
             gestor.setAutoTimeZoneEnabled(admin, false)
             gestor.setTimeZone(admin, ZONA_HORARIA)
@@ -111,8 +111,8 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
             if (esVersioDesenvolupament(context)) RESTRICCIONS
             else RESTRICCIONS + RESTRICCIONS_DEFINITIVA
 
-        /** Zona horària fixa del mòbil. */
-        private const val ZONA_HORARIA = "Europe/Madrid"
+        /** Zona horària fixa del mòbil: hora de Catalunya (Berlín té la mateixa hora i els mateixos canvis d'estiu). */
+        private const val ZONA_HORARIA = "Europe/Berlin"
 
         /** Coses que el nen no pot canviar, ni des del panell de dalt ni des d'Ajustos. */
         private val RESTRICCIONS = listOf(
