@@ -1,7 +1,8 @@
 #!/bin/bash
 # Genera /var/www/mobil/configuracio.json a partir de:
 #   - /etc/gestio-mobil/base.json (apps i grups permesos de nit)
-#   - HA: horari del mode nit (input_datetime) i contactes (llistes todo).
+#   - HA: horari del mode nit (input_datetime), contactes (llistes todo)
+#     i números denegats (llista todo.mobil_denegats; si no existeix, cap).
 # Si HA no respon o dona valors estranys, no toca el fitxer.
 set -euo pipefail
 . /etc/gestio-mobil/ha.env
@@ -32,15 +33,29 @@ llegir_contactes() {
                grup: $c.g} ]'
 }
 
+# Números denegats: només el número de cada línia, en format +34. Si falla, llista buida.
+llegir_denegats() {
+    curl -sf --max-time 10 -X POST \
+        -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" \
+        -d '{"entity_id":["todo.mobil_denegats"]}' \
+        "$HA/api/services/todo/get_items?return_response" |
+    jq -c '[ .service_response["todo.mobil_denegats"].items[]?
+             | select(.status == "needs_action")
+             | (.summary | capture("\\s(?<tel>\\+?[0-9][0-9 ]{6,}[0-9])\\s*$")?)
+             | .tel | gsub(" "; "") | if startswith("+") then . else "+34" + . end ]' \
+    || echo '[]'
+}
+
 inici=$(llegir_hora input_datetime.mode_nit_inici)
 final=$(llegir_hora input_datetime.mode_nit_fi)
 contactes=$(llegir_contactes)
+denegats=$(llegir_denegats)
 [ "$(jq length <<<"$contactes")" -gt 0 ] || { echo "HA no ha tornat cap contacte: no toco res" >&2; exit 1; }
 
 nou=$(mktemp /var/www/mobil/.nou.XXXXXX)
 trap 'rm -f "$nou"' EXIT
-jq --arg i "$inici" --arg f "$final" --argjson c "$contactes" \
-    '.mode_nit.inici = $i | .mode_nit.fi = $f | .contactes = $c' "$BASE" > "$nou"
+jq --arg i "$inici" --arg f "$final" --argjson c "$contactes" --argjson d "$denegats" \
+    '.mode_nit.inici = $i | .mode_nit.fi = $f | .contactes = $c | .denegats = $d' "$BASE" > "$nou"
 
 if ! cmp -s "$nou" "$DESTI"; then
     chmod 644 "$nou"

@@ -8,8 +8,18 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
-/** Un contacte que el nen ha proposat i que els pares encara no han autoritzat. */
-data class ContactePendent(val nom: String, val telefon: String, val enviat: Long)
+/**
+ * Un contacte que el nen ha proposat i que els pares encara no han autoritzat.
+ * [denegatDes]: quan el mòbil ha vist que l'han denegat (null si encara està pendent).
+ */
+data class ContactePendent(
+    val nom: String,
+    val telefon: String,
+    val enviat: Long,
+    val denegatDes: Long? = null
+) {
+    val denegat: Boolean get() = denegatDes != null
+}
 
 /**
  * Peticions de contactes nous.
@@ -18,8 +28,9 @@ data class ContactePendent(val nom: String, val telefon: String, val enviat: Lon
  * als pares amb els botons Família / Amic / Denegar. Si l'autoritzen, HA l'afegeix
  * a la llista i arriba al mòbil amb la configuració.
  *
- * Mentrestant, el contacte surt com a «pendent». Desapareix de pendents quan
- * ja és a la configuració, o al cap de 7 dies (si l'han denegat o no hi han respost).
+ * Mentrestant, el contacte surt com a «pendent». Desapareix quan ja és a la
+ * configuració. Si l'han denegat, surt com a «no autoritzat» durant 24 hores i
+ * després desapareix. Si no hi responen, desapareix al cap de 7 dies.
  */
 object PeticionsContacte {
 
@@ -27,6 +38,7 @@ object PeticionsContacte {
     const val MAXIM_PENDENTS = 3
 
     private const val CADUCITAT_MS = 7L * 24 * 60 * 60 * 1000
+    private const val MOSTRAR_DENEGAT_MS = 24L * 60 * 60 * 1000
     private const val TEMPS_ESPERA_MS = 10_000
     private const val PREFS = "peticions_contacte"
     private const val CLAU = "pendents"
@@ -44,16 +56,34 @@ object PeticionsContacte {
         return if (Regex("^[6-9][0-9]{8}$").matches(net)) net else null
     }
 
-    /** Pendents que encara no són a la configuració i no han caducat. */
+    /**
+     * Peticions per mostrar: pendents (que encara no són a la configuració ni han caducat)
+     * i denegades de les darreres 24 hores.
+     */
     fun pendents(context: Context, config: Configuracio): List<ContactePendent> {
         val ara = System.currentTimeMillis()
-        val vigents = llegir(context).filter { pendent ->
-            ara - pendent.enviat < CADUCITAT_MS &&
-                config.contactes.none { PhoneNumberUtils.areSamePhoneNumber(it.telefon, pendent.telefon, PAIS) }
+        val vigents = llegir(context).mapNotNull { pendent ->
+            val jaEsContacte = config.contactes.any { mateix(it.telefon, pendent.telefon) }
+            val esDenegat = config.denegats.any { mateix(it, pendent.telefon) }
+            when {
+                jaEsContacte -> null
+                esDenegat -> {
+                    val des = pendent.denegatDes ?: ara
+                    if (ara - des < MOSTRAR_DENEGAT_MS) pendent.copy(denegatDes = des) else null
+                }
+                ara - pendent.enviat < CADUCITAT_MS -> pendent.copy(denegatDes = null)
+                else -> null
+            }
         }
         desar(context, vigents)
         return vigents
     }
+
+    /** Quantes peticions estan realment pendents (sense comptar les denegades). */
+    fun quantesPendents(context: Context, config: Configuracio): Int =
+        pendents(context, config).count { !it.denegat }
+
+    private fun mateix(a: String, b: String): Boolean = PhoneNumberUtils.areSamePhoneNumber(a, b, PAIS)
 
     /**
      * Envia la petició a HA. [alAcabar] es crida des d'un fil de fons:
@@ -81,7 +111,9 @@ object PeticionsContacte {
             }
             if (ok) {
                 synchronized(this) {
-                    desar(app, llegir(app) + ContactePendent(nom, telefon, System.currentTimeMillis()))
+                    // Si ja hi havia una petició (denegada) del mateix número, la substituïm.
+                    val altres = llegir(app).filterNot { mateix(it.telefon, telefon) }
+                    desar(app, altres + ContactePendent(nom, telefon, System.currentTimeMillis()))
                 }
             }
             alAcabar(ok)
@@ -90,8 +122,12 @@ object PeticionsContacte {
 
     /** Cert si aquest número ja és un contacte o ja està pendent. */
     fun jaExisteix(context: Context, config: Configuracio, telefon: String): Boolean =
-        config.contactes.any { PhoneNumberUtils.areSamePhoneNumber(it.telefon, telefon, PAIS) } ||
-            pendents(context, config).any { PhoneNumberUtils.areSamePhoneNumber(it.telefon, telefon, PAIS) }
+        config.contactes.any { mateix(it.telefon, telefon) } ||
+            pendents(context, config).any { !it.denegat && mateix(it.telefon, telefon) }
+
+    /** Cert si els pares ja han denegat aquest número. */
+    fun esDenegat(config: Configuracio, telefon: String): Boolean =
+        config.denegats.any { mateix(it, telefon) }
 
     private fun llegir(context: Context): List<ContactePendent> {
         val text = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CLAU, null)
@@ -100,7 +136,12 @@ object PeticionsContacte {
             val llista = JSONArray(text)
             (0 until llista.length()).map {
                 val o = llista.getJSONObject(it)
-                ContactePendent(o.getString("nom"), o.getString("telefon"), o.getLong("enviat"))
+                ContactePendent(
+                    o.getString("nom"),
+                    o.getString("telefon"),
+                    o.getLong("enviat"),
+                    if (o.has("denegat_des")) o.getLong("denegat_des") else null
+                )
             }
         } catch (e: Exception) {
             emptyList()
@@ -110,7 +151,9 @@ object PeticionsContacte {
     private fun desar(context: Context, pendents: List<ContactePendent>) {
         val llista = JSONArray()
         pendents.forEach {
-            llista.put(JSONObject().put("nom", it.nom).put("telefon", it.telefon).put("enviat", it.enviat))
+            val o = JSONObject().put("nom", it.nom).put("telefon", it.telefon).put("enviat", it.enviat)
+            it.denegatDes?.let { des -> o.put("denegat_des", des) }
+            llista.put(o)
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(CLAU, llista.toString()).apply()

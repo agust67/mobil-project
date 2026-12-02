@@ -40,6 +40,8 @@
     <string name="peticio_enviada">Petició enviada.</string>
     <string name="peticio_error">No s\'ha pogut enviar. Prova-ho més tard.</string>
     <string name="contacte_pendent">%1$s · pendent</string>
+    <string name="contacte_denegat">%1$s · no autoritzat</string>
+    <string name="error_denegat">Aquest número no està autoritzat. Parla-ho amb nosaltres.</string>
     <string name="sense_permis_trucar">No es pot trucar: falta el permís de trucades.</string>
 
     <!-- Com funciona el meu mòbil -->
