@@ -37,6 +37,15 @@ actions:
             title: Amic
           - action: "MOBIL_DENEGAR::{{ nom }}::{{ telefon }}"
             title: Denegar
+  # Avís que queda a HA (campaneta) fins que es respon, perquè no es perdi.
+  - action: persistent_notification.create
+    data:
+      notification_id: "mobil_peticio_{{ telefon }}"
+      title: Mòbil · contacte nou pendent
+      message: >-
+        Vol afegir {{ nom }} ({{ telefon }}). Per respondre, mantén premuda la
+        notificació de l'iPhone i tria Família, Amic o Denegar. També el pots
+        afegir a mà a la llista «Mòbil família» o «Mòbil amics».
 
 # --- 2. Resposta: el botó de la notificació afegeix el contacte a la llista ---
 alias: Mòbil · resposta a petició de contacte
@@ -73,3 +82,14 @@ actions:
               entity_id: todo.mobil_amics
             data:
               item: "{{ nom }} {{ telefon }}"
+  # Treu l'avís pendent de HA i confirma què s'ha fet.
+  - action: persistent_notification.dismiss
+    data:
+      notification_id: "mobil_peticio_{{ telefon }}"
+  - action: notify.mobile_app_phone_agusti
+    data:
+      title: Mòbil · contacte nou
+      message: >-
+        {% if decisio == 'MOBIL_FAMILIA' %}{{ nom }} afegit a família.
+        {% elif decisio == 'MOBIL_AMIC' %}{{ nom }} afegit a amics.
+        {% else %}{{ nom }} denegat.{% endif %}
