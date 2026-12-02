@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Per defecte, Android no deixa fer connexions sense xifrar (http://).
-    Només en permetem una: el servidor de configuració de casa (LXC 108).
+    Només en permetem dues: el servidor de configuració de casa (LXC 108)
+    i Home Assistant (per a les peticions de contactes nous).
     Hi arribem per la xarxa de casa o per Tailscale, que ja va xifrat.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">192.168.1.26</domain>
+        <domain includeSubdomains="false">192.168.1.15</domain>
     </domain-config>
 </network-security-config>

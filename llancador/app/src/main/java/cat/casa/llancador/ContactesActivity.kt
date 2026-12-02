@@ -7,7 +7,11 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -15,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -27,10 +32,14 @@ import androidx.core.view.WindowInsetsCompat
  * trucar i un per escriure (el xat encara no està fet). Al mode nit només
  * surten els contactes dels grups permesos de nit. Es truca directament,
  * sense passar per l'app de Telèfon, perquè no es pugui marcar cap altre número.
+ *
+ * A baix hi ha el botó «Proposar contacte»: la petició va als pares (HA) i,
+ * mentre no la responen, el contacte surt en gris com a pendent.
  */
 class ContactesActivity : AppCompatActivity() {
 
     private lateinit var llista: LinearLayout
+    private lateinit var botoProposar: Button
 
     /** Contacte que s'esperava trucar mentre es demanava el permís. */
     private var contactePendent: Contacte? = null
@@ -61,18 +70,26 @@ class ContactesActivity : AppCompatActivity() {
         }
 
         llista = findViewById(R.id.llista_contactes)
+        botoProposar = findViewById(R.id.boto_proposar_contacte)
+        botoProposar.setOnClickListener { obrirProposarContacte() }
     }
 
     override fun onResume() {
         super.onResume()
-        // Al mode nit només surten els contactes permesos de nit.
-        mostrarContactes(Normes.contactesDisponibles(Configuracio.llegir(this)))
+        refrescar()
     }
 
-    /** Crea una fila per a cada contacte permès. */
-    private fun mostrarContactes(contactes: List<Contacte>) {
+    private fun refrescar() {
+        val config = Configuracio.llegir(this)
+        // Al mode nit només surten els contactes permesos de nit.
+        mostrarContactes(Normes.contactesDisponibles(config), PeticionsContacte.pendents(this, config))
+        botoProposar.visibility = if (config.peticionsUrl != null) View.VISIBLE else View.GONE
+    }
+
+    /** Crea una fila per a cada contacte permès, i una de grisa per a cada pendent. */
+    private fun mostrarContactes(contactes: List<Contacte>, pendents: List<ContactePendent>) {
         llista.removeAllViews()
-        if (contactes.isEmpty()) {
+        if (contactes.isEmpty() && pendents.isEmpty()) {
             val avis = TextView(this)
             avis.setText(R.string.sense_contactes)
             avis.setTextColor(Color.WHITE)
@@ -101,6 +118,90 @@ class ContactesActivity : AppCompatActivity() {
             }
 
             llista.addView(fila)
+        }
+        pendents.forEach { pendent ->
+            val fila = inflador.inflate(R.layout.element_contacte, llista, false)
+            fila.alpha = 0.5f
+            val inicial = fila.findViewById<TextView>(R.id.inicial_contacte)
+            inicial.text = pendent.nom.take(1).uppercase()
+            inicial.background = cercle(Color.GRAY)
+            fila.findViewById<TextView>(R.id.nom_contacte).text =
+                getString(R.string.contacte_pendent, pendent.nom)
+            fila.findViewById<View>(R.id.boto_trucar).visibility = View.GONE
+            fila.findViewById<View>(R.id.boto_xat).visibility = View.GONE
+            llista.addView(fila)
+        }
+    }
+
+    /** Diàleg per proposar un contacte nou: nom i número. */
+    private fun obrirProposarContacte() {
+        val config = Configuracio.llegir(this)
+        val url = config.peticionsUrl ?: return
+        if (PeticionsContacte.pendents(this, config).size >= PeticionsContacte.MAXIM_PENDENTS) {
+            Toast.makeText(
+                this,
+                getString(R.string.error_massa_pendents, PeticionsContacte.MAXIM_PENDENTS),
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val marge = (20 * resources.displayMetrics.density).toInt()
+        val campNom = EditText(this).apply {
+            setHint(R.string.camp_nom)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            maxLines = 1
+        }
+        val campTelefon = EditText(this).apply {
+            setHint(R.string.camp_telefon)
+            inputType = InputType.TYPE_CLASS_PHONE
+            maxLines = 1
+        }
+        val camps = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(marge, marge / 2, marge, 0)
+            addView(campNom)
+            addView(campTelefon)
+        }
+
+        val dialeg = AlertDialog.Builder(this)
+            .setTitle(R.string.titol_proposar_contacte)
+            .setMessage(R.string.text_proposar_contacte)
+            .setView(camps)
+            .setPositiveButton(R.string.boto_enviar, null)
+            .setNegativeButton(R.string.boto_cancelar, null)
+            .create()
+
+        // El botó Envia comprova les dades abans de tancar el diàleg.
+        dialeg.setOnShowListener {
+            dialeg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val nom = campNom.text.toString().trim().take(30)
+                val telefon = PeticionsContacte.netejarNumero(campTelefon.text.toString())
+                when {
+                    nom.isEmpty() -> campNom.error = getString(R.string.error_nom)
+                    telefon == null -> campTelefon.error = getString(R.string.error_telefon)
+                    PeticionsContacte.jaExisteix(this, config, telefon) ->
+                        campTelefon.error = getString(R.string.error_ja_existeix)
+                    else -> {
+                        dialeg.dismiss()
+                        enviarPeticio(url, nom, telefon)
+                    }
+                }
+            }
+        }
+        dialeg.show()
+    }
+
+    private fun enviarPeticio(url: String, nom: String, telefon: String) {
+        PeticionsContacte.enviar(this, url, nom, telefon) { ok ->
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    if (ok) R.string.peticio_enviada else R.string.peticio_error,
+                    Toast.LENGTH_LONG
+                ).show()
+                if (!isDestroyed) refrescar()
+            }
         }
     }
 

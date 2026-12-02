@@ -26,6 +26,20 @@
     <string name="boto_xat">Escriure a %1$s</string>
     <string name="xat_no_disponible">El xat encara no està a punt.</string>
     <string name="sense_contactes">Ara no hi ha cap contacte disponible.</string>
+    <string name="boto_proposar_contacte">Proposar contacte</string>
+    <string name="titol_proposar_contacte">Proposar un contacte</string>
+    <string name="text_proposar_contacte">Omple el nom i el telèfon i nosaltres rebrem un avís per autoritzar-te el número.</string>
+    <string name="camp_nom">Nom</string>
+    <string name="camp_telefon">Número de telèfon</string>
+    <string name="boto_enviar">Envia</string>
+    <string name="boto_cancelar">Cancel·la</string>
+    <string name="error_nom">Escriu un nom.</string>
+    <string name="error_telefon">El número no és correcte.</string>
+    <string name="error_ja_existeix">Aquest número ja hi és o ja està pendent.</string>
+    <string name="error_massa_pendents">Ja tens %1$d peticions pendents. Espera que les responguin.</string>
+    <string name="peticio_enviada">Petició enviada.</string>
+    <string name="peticio_error">No s\'ha pogut enviar. Prova-ho més tard.</string>
+    <string name="contacte_pendent">%1$s · pendent</string>
     <string name="sense_permis_trucar">No es pot trucar: falta el permís de trucades.</string>
 
     <!-- Com funciona el meu mòbil -->

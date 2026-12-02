@@ -1,0 +1,95 @@
+# Automatitzacions de HA per autoritzar contactes nous del mòbil.
+# Es creen a HA: Configuració → Automatitzacions → Crea → (⋮) Edita en YAML.
+# Cal crear-ne dues: enganxar cada bloc en una automatització diferent.
+# AQUI_EL_WEBHOOK: l'identificador que hi ha a peticions_url de /etc/gestio-mobil/base.json (LXC 108),
+# la part que va després de /api/webhook/. No es desa al repo.
+
+# --- 1. Petició: el mòbil envia {"nom", "telefon"} → notificació amb botons ---
+alias: Mòbil · petició de contacte nou
+description: El nen proposa un contacte; avisa amb els botons Família / Amic / Denegar.
+mode: parallel
+max: 5
+triggers:
+  - trigger: webhook
+    webhook_id: AQUI_EL_WEBHOOK
+    allowed_methods:
+      - POST
+    local_only: true
+variables:
+  # HA converteix els números en enters: per això el telèfon queda en 9 xifres (sense +34)
+  # i les comprovacions fan servir | string.
+  nom: "{{ (trigger.json.nom | default('') | string | regex_replace('[:\\n]', ''))[:30] | trim }}"
+  telefon: "{{ trigger.json.telefon | default('') | string | regex_replace('[^0-9+]', '') | regex_replace('^(\\+|00)34', '') }}"
+conditions:
+  - condition: template
+    value_template: "{{ (nom | string | length) > 0 and (telefon | string) is match('^[6-9][0-9]{8}$') }}"
+actions:
+  - action: notify.mobile_app_phone_agusti
+    data:
+      title: Mòbil · contacte nou
+      message: "Vol afegir {{ nom }} ({{ telefon }})"
+      data:
+        tag: "mobil_peticio_{{ telefon }}"
+        actions:
+          - action: "MOBIL_FAMILIA::{{ nom }}::{{ telefon }}"
+            title: Família
+          - action: "MOBIL_AMIC::{{ nom }}::{{ telefon }}"
+            title: Amic
+          - action: "MOBIL_DENEGAR::{{ nom }}::{{ telefon }}"
+            title: Denegar
+  # Avís que queda a HA (campaneta) fins que es respon, perquè no es perdi.
+  - action: persistent_notification.create
+    data:
+      notification_id: "mobil_peticio_{{ telefon }}"
+      title: Mòbil · contacte nou pendent
+      message: >-
+        Vol afegir {{ nom }} ({{ telefon }}). Per respondre, mantén premuda la
+        notificació de l'iPhone i tria Família, Amic o Denegar. També el pots
+        afegir a mà a la llista «Mòbil família» o «Mòbil amics».
+
+# --- 2. Resposta: el botó de la notificació afegeix el contacte a la llista ---
+alias: Mòbil · resposta a petició de contacte
+description: Afegeix el contacte a «Mòbil família» o «Mòbil amics» segons el botó.
+mode: queued
+triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.data.action is string and trigger.event.data.action.startswith('MOBIL_') }}"
+variables:
+  parts: "{{ trigger.event.data.action.split('::') }}"
+  decisio: "{{ parts[0] }}"
+  nom: "{{ parts[1] }}"
+  telefon: "{{ parts[2] }}"
+actions:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ decisio == 'MOBIL_FAMILIA' }}"
+        sequence:
+          - action: todo.add_item
+            target:
+              entity_id: todo.mobil_familia
+            data:
+              item: "{{ nom }} {{ telefon }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ decisio == 'MOBIL_AMIC' }}"
+        sequence:
+          - action: todo.add_item
+            target:
+              entity_id: todo.mobil_amics
+            data:
+              item: "{{ nom }} {{ telefon }}"
+  # Treu l'avís pendent de HA i confirma què s'ha fet.
+  - action: persistent_notification.dismiss
+    data:
+      notification_id: "mobil_peticio_{{ telefon }}"
+  - action: notify.mobile_app_phone_agusti
+    data:
+      title: Mòbil · contacte nou
+      message: >-
+        {% if decisio == 'MOBIL_FAMILIA' %}{{ nom }} afegit a família.
+        {% elif decisio == 'MOBIL_AMIC' %}{{ nom }} afegit a amics.
+        {% else %}{{ nom }} denegat.{% endif %}

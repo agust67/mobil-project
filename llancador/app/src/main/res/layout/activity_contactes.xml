@@ -33,4 +33,16 @@
             android:orientation="vertical"
             android:paddingHorizontal="16dp" />
     </ScrollView>
+
+    <!-- El nen pot proposar un contacte nou; els pares l'autoritzen des de HA. -->
+    <Button
+        android:id="@+id/boto_proposar_contacte"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:text="@string/boto_proposar_contacte"
+        android:textColor="@android:color/white"
+        android:visibility="gone"
+        tools:visibility="visible" />
 </LinearLayout>
