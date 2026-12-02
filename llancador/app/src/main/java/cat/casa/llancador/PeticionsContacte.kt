@@ -32,10 +32,16 @@ object PeticionsContacte {
     private const val CLAU = "pendents"
     private const val PAIS = "es"
 
-    /** Deixa només xifres (i un + al principi). Torna null si no sembla un número de telèfon. */
+    /**
+     * Deixa el número en format de 9 xifres (sense +34 ni 0034).
+     * De moment només s'accepten números d'aquí (comencen per 6, 7, 8 o 9).
+     * Torna null si no és vàlid.
+     */
     fun netejarNumero(text: String): String? {
-        val net = text.trim().replace(Regex("[\\s.-]"), "")
-        return if (Regex("^\\+?[0-9]{9,15}$").matches(net)) net else null
+        val net = text.trim()
+            .replace(Regex("[\\s.()-]"), "")
+            .replace(Regex("^(\\+|00)34"), "")
+        return if (Regex("^[6-9][0-9]{8}$").matches(net)) net else null
     }
 
     /** Pendents que encara no són a la configuració i no han caducat. */
