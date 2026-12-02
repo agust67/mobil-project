@@ -72,6 +72,10 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
 
             for (restriccio in restriccions(context)) gestor.addUserRestriction(admin, restriccio)
             gestor.setAutoTimeEnabled(admin, true)
+            // Sempre l'hora d'Espanya (el mode nit depèn de l'hora local), també a l'estranger
+            // o a l'emulador, que va en UTC. Per fixar la zona cal treure la zona automàtica.
+            gestor.setAutoTimeZoneEnabled(admin, false)
+            gestor.setTimeZone(admin, ZONA_HORARIA)
             // La ubicació sempre encesa (perquè la família pugui saber on és el mòbil).
             gestor.setLocationEnabled(admin, true)
             return true
@@ -83,6 +87,7 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
             val gestor = gestor(context)
             val admin = component(context)
             gestor.clearPackagePersistentPreferredActivities(admin, context.packageName)
+            gestor.setAutoTimeZoneEnabled(admin, true)
             for (restriccio in RESTRICCIONS + RESTRICCIONS_DEFINITIVA) {
                 gestor.clearUserRestriction(admin, restriccio)
             }
@@ -107,6 +112,9 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
             else RESTRICCIONS + RESTRICCIONS_DEFINITIVA
 
         /** Coses que el nen no pot canviar, ni des del panell de dalt ni des d'Ajustos. */
+        /** Zona horària fixa del mòbil. */
+        private const val ZONA_HORARIA = "Europe/Madrid"
+
         private val RESTRICCIONS = listOf(
             UserManager.DISALLOW_CONFIG_WIFI,             // configurar xarxes wifi
             UserManager.DISALLOW_CHANGE_WIFI_STATE,       // encendre o apagar la wifi
