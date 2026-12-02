@@ -18,15 +18,15 @@ data class ContactePendent(val nom: String, val telefon: String, val enviat: Lon
  * als pares amb els botons Família / Amic / Denegar. Si l'autoritzen, HA l'afegeix
  * a la llista i arriba al mòbil amb la configuració.
  *
- * Mentrestant, el contacte surt com a «pendent». Desapareix de pendents quan
- * ja és a la configuració, o al cap de 7 dies (si l'han denegat o no hi han respost).
+ * Mentrestant, el contacte surt com a «pendent». Desapareix quan ja és a la
+ * configuració, o al cap de 24 hores (si l'han denegat o no hi han respost).
  */
 object PeticionsContacte {
 
     /** Com a molt, aquestes peticions alhora (perquè no s'omplin els avisos dels pares). */
     const val MAXIM_PENDENTS = 3
 
-    private const val CADUCITAT_MS = 7L * 24 * 60 * 60 * 1000
+    private const val CADUCITAT_MS = 24L * 60 * 60 * 1000
     private const val TEMPS_ESPERA_MS = 10_000
     private const val PREFS = "peticions_contacte"
     private const val CLAU = "pendents"
