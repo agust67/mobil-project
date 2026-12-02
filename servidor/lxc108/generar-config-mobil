@@ -1,0 +1,49 @@
+#!/bin/bash
+# Genera /var/www/mobil/configuracio.json a partir de:
+#   - /etc/gestio-mobil/base.json (apps i grups permesos de nit)
+#   - HA: horari del mode nit (input_datetime) i contactes (llistes todo).
+# Si HA no respon o dona valors estranys, no toca el fitxer.
+set -euo pipefail
+. /etc/gestio-mobil/ha.env
+HA=http://192.168.1.15:8123
+BASE=/etc/gestio-mobil/base.json
+DESTI=/var/www/mobil/configuracio.json
+
+llegir_hora() {
+    local h
+    h=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" "$HA/api/states/$1" | jq -er .state | cut -c1-5)
+    [[ "$h" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "Valor estrany a $1: $h" >&2; exit 1; }
+    echo "$h"
+}
+
+llegir_contactes() {
+    curl -sf --max-time 10 -X POST \
+        -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" \
+        -d '{"entity_id":["todo.mobil_familia","todo.mobil_amics"]}' \
+        "$HA/api/services/todo/get_items?return_response" |
+    jq -c '.service_response as $r
+        | [ ($r["todo.mobil_familia"].items[]? | select(.status == "needs_action") | {s: .summary, g: "familia"}),
+            ($r["todo.mobil_amics"].items[]?   | select(.status == "needs_action") | {s: .summary, g: "amics"}) ]
+        | [ .[] | . as $c
+            | ($c.s | capture("^\\s*(?<nom>.*?)\\s+(?<tel>\\+?[0-9][0-9 ]{6,}[0-9])\\s*$")?)
+            | select(.nom != "")
+            | {nom: .nom,
+               telefon: (.tel | gsub(" "; "") | if startswith("+") then . else "+34" + . end),
+               grup: $c.g} ]'
+}
+
+inici=$(llegir_hora input_datetime.mode_nit_inici)
+final=$(llegir_hora input_datetime.mode_nit_fi)
+contactes=$(llegir_contactes)
+[ "$(jq length <<<"$contactes")" -gt 0 ] || { echo "HA no ha tornat cap contacte: no toco res" >&2; exit 1; }
+
+nou=$(mktemp /var/www/mobil/.nou.XXXXXX)
+trap 'rm -f "$nou"' EXIT
+jq --arg i "$inici" --arg f "$final" --argjson c "$contactes" \
+    '.mode_nit.inici = $i | .mode_nit.fi = $f | .contactes = $c' "$BASE" > "$nou"
+
+if ! cmp -s "$nou" "$DESTI"; then
+    chmod 644 "$nou"
+    mv "$nou" "$DESTI"
+    echo "Configuració actualitzada: mode nit $inici-$final, $(jq length <<<"$contactes") contactes"
+fi
