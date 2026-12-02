@@ -11,7 +11,9 @@ Aquests fitxers no s'instal·len sols: si se'n canvia algun, cal copiar-lo a mà
 
 Fitxers que **no** són al repo:
 - `/etc/gestio-mobil/ha.env` (permisos 600): `HA_TOKEN=…`, token de l'usuari de HA `gestio-mobil` (sense administrador). Secret.
-- `/etc/gestio-mobil/base.json`: apps i `mode_nit.grups_permesos`. Els contactes i l'horari se sobreescriuen amb els de HA.
+- `/etc/gestio-mobil/base.json`: apps, `mode_nit.grups_permesos` i `peticions_url` (webhook de HA per a contactes nous; l'identificador no es desa al repo). Els contactes i l'horari se sobreescriuen amb els de HA.
+
+Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/automatitzacions-contactes.yaml`.
 
 ## Com funciona
 

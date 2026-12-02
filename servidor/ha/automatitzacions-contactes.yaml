@@ -1,0 +1,73 @@
+# Automatitzacions de HA per autoritzar contactes nous del mòbil.
+# Es creen a HA: Configuració → Automatitzacions → Crea → (⋮) Edita en YAML.
+# Cal crear-ne dues: enganxar cada bloc en una automatització diferent.
+# AQUI_EL_WEBHOOK: l'identificador que hi ha a peticions_url de /etc/gestio-mobil/base.json (LXC 108),
+# la part que va després de /api/webhook/. No es desa al repo.
+
+# --- 1. Petició: el mòbil envia {"nom", "telefon"} → notificació amb botons ---
+alias: Mòbil · petició de contacte nou
+description: El nen proposa un contacte; avisa amb els botons Família / Amic / Denegar.
+mode: parallel
+max: 5
+triggers:
+  - trigger: webhook
+    webhook_id: AQUI_EL_WEBHOOK
+    allowed_methods:
+      - POST
+    local_only: true
+variables:
+  nom: "{{ (trigger.json.nom | default('') | string | regex_replace('[:\\n]', ''))[:30] | trim }}"
+  telefon: "{{ trigger.json.telefon | default('') | string | regex_replace('[^0-9+]', '') }}"
+conditions:
+  - condition: template
+    value_template: "{{ nom | length > 0 and telefon | length >= 9 }}"
+actions:
+  - action: notify.mobile_app_phone_agusti
+    data:
+      title: Mòbil · contacte nou
+      message: "Vol afegir {{ nom }} ({{ telefon }})"
+      data:
+        tag: "mobil_peticio_{{ telefon }}"
+        actions:
+          - action: "MOBIL_FAMILIA::{{ nom }}::{{ telefon }}"
+            title: Família
+          - action: "MOBIL_AMIC::{{ nom }}::{{ telefon }}"
+            title: Amic
+          - action: "MOBIL_DENEGAR::{{ nom }}::{{ telefon }}"
+            title: Denegar
+
+# --- 2. Resposta: el botó de la notificació afegeix el contacte a la llista ---
+alias: Mòbil · resposta a petició de contacte
+description: Afegeix el contacte a «Mòbil família» o «Mòbil amics» segons el botó.
+mode: queued
+triggers:
+  - trigger: event
+    event_type: mobile_app_notification_action
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.data.action is string and trigger.event.data.action.startswith('MOBIL_') }}"
+variables:
+  parts: "{{ trigger.event.data.action.split('::') }}"
+  decisio: "{{ parts[0] }}"
+  nom: "{{ parts[1] }}"
+  telefon: "{{ parts[2] }}"
+actions:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ decisio == 'MOBIL_FAMILIA' }}"
+        sequence:
+          - action: todo.add_item
+            target:
+              entity_id: todo.mobil_familia
+            data:
+              item: "{{ nom }} {{ telefon }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ decisio == 'MOBIL_AMIC' }}"
+        sequence:
+          - action: todo.add_item
+            target:
+              entity_id: todo.mobil_amics
+            data:
+              item: "{{ nom }} {{ telefon }}"
