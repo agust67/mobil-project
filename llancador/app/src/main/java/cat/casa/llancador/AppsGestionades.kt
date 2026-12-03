@@ -45,6 +45,15 @@ object AppsGestionades {
 
     private val IDS_INTEGRATS = listOf("rellotge", "calculadora", "camera")
 
+    /** Paquet de l'app que obriria aquesta intenció, o null si no n'hi ha cap (o n'hi ha més d'una). */
+    private fun paquetQueObre(context: Context, intencio: Intent): String? {
+        val info = context.packageManager.resolveActivity(intencio, PackageManager.MATCH_DEFAULT_ONLY)
+            ?: return null
+        val paquet = info.activityInfo?.packageName ?: return null
+        // «android» és el selector del sistema (hi ha més d'una app que ho pot obrir): no ens serveix.
+        return paquet.takeIf { it != "android" }
+    }
+
     /**
      * Paquet de cada app integrada (rellotge, calculadora, càmera). Una app amagada ja no
      * es pot trobar, per això ens en guardem el paquet mentre encara és visible.
