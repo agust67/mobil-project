@@ -154,6 +154,8 @@ class ResultatInstallacio : BroadcastReceiver() {
         val prefs = context.getSharedPreferences("installador_apps", Context.MODE_PRIVATE)
         if (estat == PackageInstaller.STATUS_SUCCESS) {
             prefs.edit().remove("error_$paquet").apply()
+            // Si és l'app de la VPN, la fem obligatòria de seguida.
+            VpnObligatoria.aplicar(context, Configuracio.llegir(context))
         } else {
             val missatge = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "estat $estat"
             prefs.edit().putString("error_$paquet", missatge).apply()

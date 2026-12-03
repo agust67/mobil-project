@@ -103,6 +103,12 @@
             android:name=".ResultatInstallacio"
             android:exported="false" />
 
+        <!-- Clau d'entrada a Tailscale, enviada per USB des de l'ordinador (només adb té DUMP). -->
+        <receiver
+            android:name=".ClauTailscale"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+
         <!-- Receptor d'administrador: el que fa que l'app pugui ser Device Owner. -->
         <receiver
             android:name=".AdministradorDispositiu"

@@ -15,8 +15,13 @@ data class AppExtra(
     val nom: String,
     val deNit: Boolean = false,
     val apk: String? = null,
-    val sha256: String? = null
+    val sha256: String? = null,
+    /** Fals per a apps que han d'estar instal·lades però sense casella a l'inici (p. ex. Tailscale). */
+    val casella: Boolean = true
 )
+
+/** VPN obligatòria del mòbil: l'app (Tailscale) i l'exit node per on ha de sortir tot. */
+data class Vpn(val paquet: String, val exitNode: String?)
 
 /** Un contacte al qual el nen pot trucar. El grup serveix per al mode nit. */
 data class Contacte(val nom: String, val telefon: String, val grup: String = "familia")
@@ -42,7 +47,9 @@ data class Configuracio(
     /** Adreça on s'envien les peticions de contactes nous (webhook de HA), o null si no n'hi ha. */
     val peticionsUrl: String? = null,
     /** Altres apps permeses (per nom de paquet), triades des de HA. */
-    val appsExtra: List<AppExtra> = emptyList()
+    val appsExtra: List<AppExtra> = emptyList(),
+    /** VPN obligatòria, o null si encara no n'hi ha. */
+    val vpn: Vpn? = null
 ) {
 
     companion object {
@@ -118,14 +125,21 @@ data class Configuracio(
                                 nom = element.optString("nom", paquet),
                                 deNit = element.optBoolean("nit", false),
                                 apk = element.optString("apk").takeIf { it.isNotBlank() },
-                                sha256 = element.optString("sha256").takeIf { it.isNotBlank() }
+                                sha256 = element.optString("sha256").takeIf { it.isNotBlank() },
+                                casella = element.optBoolean("casella", true)
                             )
                         )
                     }
                 }
             }
 
-            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra)
+            val vpn = arrel.optJSONObject("vpn")?.let { v ->
+                val paquet = v.optString("paquet")
+                if (paquet.isBlank()) null
+                else Vpn(paquet, v.optString("exit_node").takeIf { it.isNotBlank() })
+            }
+
+            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra, vpn)
         }
 
         private fun textos(llista: JSONArray): List<String> =
