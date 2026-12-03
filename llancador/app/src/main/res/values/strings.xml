@@ -60,7 +60,7 @@
     <string name="cf_normes_text">Les normes les decideixen els teus pares i es canvien des de casa. Si vols afegir un contacte o canviar alguna cosa, parla-ho amb ells.</string>
 
     <!-- Només per a proves -->
-    <string name="estat_proves">Proves: %1$s · %2$s · %3$s\n%4$s (toca per baixar-la ara)</string>
+    <string name="estat_proves">Proves: %1$s · %2$s · %3$s\n%4$s (toca per baixar-la ara) · %5$d apps amagades</string>
     <string name="baixant_config">Baixant la configuració…</string>
     <string name="estat_propietari_si">mòbil gestionat</string>
     <string name="estat_propietari_no">mòbil no gestionat</string>

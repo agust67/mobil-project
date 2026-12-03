@@ -10,6 +10,14 @@
         android:name="android.hardware.telephony"
         android:required="false" />
 
+    <!-- Per veure quines apps amb icona hi ha al mòbil (i amagar les no permeses). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -88,6 +96,11 @@
         <!-- Com funciona el meu mòbil: normes explicades al nen. -->
         <activity
             android:name=".ComFuncionaActivity"
+            android:exported="false" />
+
+        <!-- Resultat de les instal·lacions d'apps que ve de casa. -->
+        <receiver
+            android:name=".ResultatInstallacio"
             android:exported="false" />
 
         <!-- Receptor d'administrador: el que fa que l'app pugui ser Device Owner. -->

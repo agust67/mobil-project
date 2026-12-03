@@ -1,0 +1,27 @@
+# Targeta del tauler de HA per gestionar el mòbil (Edita el tauler → Afegeix targeta → Manual).
+type: vertical-stack
+cards:
+  - type: entities
+    title: Mòbil · mode nit
+    entities:
+      - entity: input_datetime.mode_nit_inici
+        name: Comença a les
+      - entity: input_datetime.mode_nit_fi
+        name: Acaba a les
+  - type: entities
+    title: Mòbil · apps
+    entities:
+      - entity: input_boolean.mobil_app_rellotge
+        name: Rellotge
+      - entity: input_boolean.mobil_app_calculadora
+        name: Calculadora
+      - entity: input_boolean.mobil_app_camera
+        name: Càmera
+      - entity: input_boolean.mobil_app_musica
+        name: Música
+  - type: todo-list
+    title: Mòbil · família
+    entity: todo.mobil_familia
+  - type: todo-list
+    title: Mòbil · amics
+    entity: todo.mobil_amics

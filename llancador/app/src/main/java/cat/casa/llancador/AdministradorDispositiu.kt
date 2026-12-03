@@ -87,6 +87,7 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
             val gestor = gestor(context)
             val admin = component(context)
             gestor.clearPackagePersistentPreferredActivities(admin, context.packageName)
+            AppsGestionades.mostrarTotes(context)
             gestor.setAutoTimeZoneEnabled(admin, true)
             for (restriccio in RESTRICCIONS + RESTRICCIONS_DEFINITIVA) {
                 gestor.clearUserRestriction(admin, restriccio)
