@@ -53,6 +53,13 @@ class MainActivity : AppCompatActivity() {
         val obrir: () -> Unit
     )
 
+    /** Una casella de la graella: com es pinta i què fa en tocar-la. */
+    private class Casella(
+        val clau: String,
+        val pintar: (ImageView, TextView) -> Unit,
+        val obrir: () -> Unit
+    )
+
     private lateinit var graellaApps: LinearLayout
     private lateinit var textModeNit: TextView
     private lateinit var textEstat: TextView
@@ -179,6 +186,7 @@ class MainActivity : AppCompatActivity() {
         demanarRolsSiCal()
         mostrarApps()
         mostrarEstat()
+        gestionarApps()
     }
 
     /** Baixa la configuració del servidor si cal; si ha canviat, torna a dibuixar l'inici. */
@@ -186,7 +194,7 @@ class MainActivity : AppCompatActivity() {
         ServidorConfig.actualitzarSiCal(this, forcar) { canviat ->
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                if (canviat) mostrarApps()
+                if (canviat) gestionarApps()
                 mostrarEstat()
             }
         }
@@ -199,33 +207,72 @@ class MainActivity : AppCompatActivity() {
         textModeNit.visibility = if (nit) View.VISIBLE else View.GONE
         config.modeNit?.let { textModeNit.text = getString(R.string.mode_nit_fins, it.fi.toString()) }
 
-        val visibles = config.apps.mapNotNull { clau -> apps[clau]?.let { clau to it } }
+        // Apps integrades del Llançador (amb la nostra icona)...
+        val caselles = mutableListOf<Casella>()
+        config.apps.mapNotNull { clau -> apps[clau]?.let { clau to it } }
             .filter { (_, app) -> !nit || app.deNit }
+            .forEach { (clau, app) ->
+                caselles += Casella(clau, { icona, nom ->
+                    icona.setImageResource(app.icona)
+                    icona.setBackgroundResource(app.fons)
+                    nom.setText(app.etiqueta)
+                }, app.obrir)
+            }
+        // ...i les altres apps permeses des de casa (amb la seva pròpia icona), si ja hi són.
+        config.appsExtra
+            .filter { !nit || it.deNit }
+            .forEach { extra ->
+                val obrir = packageManager.getLaunchIntentForPackage(extra.paquet) ?: return@forEach
+                val iconaApp = runCatching { packageManager.getApplicationIcon(extra.paquet) }.getOrNull()
+                caselles += Casella(extra.paquet, { icona, nom ->
+                    icona.setImageDrawable(iconaApp)
+                    icona.background = null
+                    icona.setPadding(0, 0, 0, 0)
+                    nom.text = extra.nom
+                }, { obrirApp(obrir) })
+            }
 
         graellaApps.removeAllViews()
         iconaLlanterna = null
         val inflador = LayoutInflater.from(this)
-        visibles.chunked(4).forEach { grup ->
+        caselles.chunked(4).forEach { grup ->
             val fila = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 weightSum = 4f
             }
-            for ((clau, app) in grup) {
-                val casella = inflador.inflate(R.layout.element_app, fila, false)
-                val icona = casella.findViewById<ImageView>(R.id.icona_app)
-                icona.setImageResource(app.icona)
-                icona.setBackgroundResource(app.fons)
-                casella.findViewById<TextView>(R.id.nom_app).setText(app.etiqueta)
-                casella.setOnClickListener { app.obrir() }
-                if (clau == "llanterna") iconaLlanterna = icona
-                fila.addView(casella, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            for (casella in grup) {
+                val vista = inflador.inflate(R.layout.element_app, fila, false)
+                val icona = vista.findViewById<ImageView>(R.id.icona_app)
+                casella.pintar(icona, vista.findViewById(R.id.nom_app))
+                vista.setOnClickListener { casella.obrir() }
+                if (casella.clau == "llanterna") iconaLlanterna = icona
+                fila.addView(vista, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }
             graellaApps.addView(fila)
         }
         pintarLlanterna(llanterna.encesa)
     }
 
-    /** Obre una app del sistema (rellotge, calculadora, càmera). */
+    /**
+     * Amaga les apps no permeses, torna a mostrar les permeses i instal·la les que
+     * falten. Es fa en un fil de fons perquè pot trigar una mica.
+     */
+    private fun gestionarApps() {
+        val app = applicationContext
+        Thread {
+            val config = Configuracio.llegir(app)
+            AppsGestionades.aplicar(app, config)
+            InstalladorApps.revisar(app, config)
+            runOnUiThread {
+                if (!isDestroyed) {
+                    mostrarApps()
+                    mostrarEstat()
+                }
+            }
+        }.start()
+    }
+
+    /** Obre una app del sistema (rellotge, calculadora, càmera) o una app permesa. */
     private fun obrirApp(intencio: Intent) {
         try {
             startActivity(intencio)
@@ -306,7 +353,8 @@ class MainActivity : AppCompatActivity() {
                 if (tenimRol(RoleManager.ROLE_CALL_REDIRECTION)) R.string.estat_sortints_si
                 else R.string.estat_sortints_no
             ),
-            ServidorConfig.estat(this)
+            ServidorConfig.estat(this),
+            AppsGestionades.quantesAmagades(this)
         )
         botoTreure.visibility = if (somPropietaris) View.VISIBLE else View.GONE
         botoModeNit.setText(

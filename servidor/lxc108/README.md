@@ -22,4 +22,9 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
    - Llistes de tasques `todo.mobil_familia` i `todo.mobil_amics`: cada línia és `Nom 600000001`.
      Una línia marcada com a feta vol dir contacte desactivat.
 2. Escriu `/var/www/mobil/configuracio.json` només si ha canviat. Si HA falla o no torna cap contacte, no toca res.
-3. El mòbil el baixa de `http://192.168.1.26/configuracio.json` en obrir l'inici i cada 15 minuts.
+3. Apps: si `base.json` té `cataleg`, cada entrada té un interruptor a HA `input_boolean.mobil_app_<id>`.
+   - Entrades `"integrada": true` (rellotge, calculadora, camera): s'afegeixen a `apps`.
+   - La resta (`paquet`, `nom`, `nit`, `apk`): van a `apps_extra`. Si l'APK és a `/var/www/mobil/apks/`,
+     l'script hi posa l'adreça i el sha256, i el mòbil la instal·la sol.
+   - Les apps no permeses, el mòbil les amaga del tot (setApplicationHidden).
+4. El mòbil el baixa de `http://192.168.1.26/configuracio.json` en obrir l'inici i cada 15 minuts.

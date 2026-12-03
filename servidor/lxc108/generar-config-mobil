@@ -1,13 +1,16 @@
 #!/bin/bash
 # Genera /var/www/mobil/configuracio.json a partir de:
 #   - /etc/gestio-mobil/base.json (apps i grups permesos de nit)
-#   - HA: horari del mode nit (input_datetime) i contactes (llistes todo).
+#   - HA: horari del mode nit (input_datetime), contactes (llistes todo)
+#     i apps permeses (interruptors input_boolean.mobil_app_<id> del catàleg de base.json).
 # Si HA no respon o dona valors estranys, no toca el fitxer.
 set -euo pipefail
 . /etc/gestio-mobil/ha.env
 HA=http://192.168.1.15:8123
 BASE=/etc/gestio-mobil/base.json
 DESTI=/var/www/mobil/configuracio.json
+APKS=/var/www/mobil/apks
+URL_APKS=http://192.168.1.26/apks
 
 llegir_hora() {
     local h
@@ -32,15 +35,50 @@ llegir_contactes() {
                grup: $c.g} ]'
 }
 
+# Cert si l'interruptor de HA està encès. Si no existeix o falla, apagat.
+interruptor_ences() {
+    local estat
+    estat=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" "$HA/api/states/$1" | jq -r .state) || return 1
+    [ "$estat" = "on" ]
+}
+
+# Apps del catàleg (base.json → "cataleg") que tenen l'interruptor encès a HA.
+# Torna {"apps": [ids integrades], "apps_extra": [apps per paquet]}.
+llegir_apps() {
+    local integrades="[]" extres="[]" entrada id fitxer suma
+    while read -r entrada; do
+        [ -n "$entrada" ] || continue
+        id=$(jq -r .id <<<"$entrada")
+        interruptor_ences "input_boolean.mobil_app_$id" || continue
+        if [ "$(jq -r '.integrada // false' <<<"$entrada")" = "true" ]; then
+            integrades=$(jq -c --arg id "$id" '. + [$id]' <<<"$integrades")
+        else
+            fitxer=$(jq -r '.apk // empty' <<<"$entrada")
+            if [ -n "$fitxer" ] && [ -f "$APKS/$fitxer" ]; then
+                suma=$(sha256sum "$APKS/$fitxer" | cut -d' ' -f1)
+                entrada=$(jq -c --arg u "$URL_APKS/$fitxer" --arg s "$suma" '.apk = $u | .sha256 = $s' <<<"$entrada")
+            else
+                entrada=$(jq -c 'del(.apk)' <<<"$entrada")
+            fi
+            extres=$(jq -c --argjson e "$entrada" '. + [$e | del(.id)]' <<<"$extres")
+        fi
+    done < <(jq -c '.cataleg[]?' "$BASE")
+    jq -nc --argjson a "$integrades" --argjson x "$extres" '{apps: $a, apps_extra: $x}'
+}
+
 inici=$(llegir_hora input_datetime.mode_nit_inici)
 final=$(llegir_hora input_datetime.mode_nit_fi)
 contactes=$(llegir_contactes)
 [ "$(jq length <<<"$contactes")" -gt 0 ] || { echo "HA no ha tornat cap contacte: no toco res" >&2; exit 1; }
+apps=$(llegir_apps)
 
 nou=$(mktemp /var/www/mobil/.nou.XXXXXX)
 trap 'rm -f "$nou"' EXIT
-jq --arg i "$inici" --arg f "$final" --argjson c "$contactes" \
-    '.mode_nit.inici = $i | .mode_nit.fi = $f | .contactes = $c' "$BASE" > "$nou"
+# Si base.json té catàleg, les apps són les fixes (telèfon, llanterna) + les enceses a HA.
+jq --arg i "$inici" --arg f "$final" --argjson c "$contactes" --argjson a "$apps" \
+    '.mode_nit.inici = $i | .mode_nit.fi = $f | .contactes = $c
+     | if has("cataleg") then (.apps = (.apps + $a.apps) | .apps_extra = $a.apps_extra | del(.cataleg)) else . end' \
+    "$BASE" > "$nou"
 
 if ! cmp -s "$nou" "$DESTI"; then
     chmod 644 "$nou"

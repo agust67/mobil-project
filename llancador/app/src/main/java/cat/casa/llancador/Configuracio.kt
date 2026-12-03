@@ -5,6 +5,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalTime
 
+/**
+ * Una app del mòbil permesa des de casa (a més de les integrades del Llançador).
+ * Si porta [apk] i no està instal·lada, el Llançador la baixa i la instal·la sol;
+ * [sha256] serveix per comprovar que el fitxer és el bo.
+ */
+data class AppExtra(
+    val paquet: String,
+    val nom: String,
+    val deNit: Boolean = false,
+    val apk: String? = null,
+    val sha256: String? = null
+)
+
 /** Un contacte al qual el nen pot trucar. El grup serveix per al mode nit. */
 data class Contacte(val nom: String, val telefon: String, val grup: String = "familia")
 
@@ -27,7 +40,9 @@ data class Configuracio(
     /** Mode nit, o null si no n'hi ha. */
     val modeNit: HorariNit?,
     /** Adreça on s'envien les peticions de contactes nous (webhook de HA), o null si no n'hi ha. */
-    val peticionsUrl: String? = null
+    val peticionsUrl: String? = null,
+    /** Altres apps permeses (per nom de paquet), triades des de HA. */
+    val appsExtra: List<AppExtra> = emptyList()
 ) {
 
     companion object {
@@ -90,7 +105,27 @@ data class Configuracio(
 
             val peticionsUrl = arrel.optString("peticions_url").takeIf { it.isNotBlank() }
 
-            return Configuracio(contactes, apps, modeNit, peticionsUrl)
+            val appsExtra = buildList {
+                val llista = arrel.optJSONArray("apps_extra")
+                if (llista != null) {
+                    for (i in 0 until llista.length()) {
+                        val element = llista.getJSONObject(i)
+                        val paquet = element.optString("paquet")
+                        if (paquet.isBlank()) continue
+                        add(
+                            AppExtra(
+                                paquet = paquet,
+                                nom = element.optString("nom", paquet),
+                                deNit = element.optBoolean("nit", false),
+                                apk = element.optString("apk").takeIf { it.isNotBlank() },
+                                sha256 = element.optString("sha256").takeIf { it.isNotBlank() }
+                            )
+                        )
+                    }
+                }
+            }
+
+            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra)
         }
 
         private fun textos(llista: JSONArray): List<String> =
