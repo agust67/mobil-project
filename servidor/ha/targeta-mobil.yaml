@@ -1,6 +1,150 @@
-# Targeta del tauler de HA per gestionar el mòbil (Edita el tauler → Afegeix targeta → Manual).
+# Targeta del panell de HA per gestionar el mòbil (Edita el panell → Afegeix targeta → Manual).
 type: vertical-stack
 cards:
+  - type: markdown
+    content: >-
+      {% set n = ['input_text.mobil_peticio_1', 'input_text.mobil_peticio_2', 'input_text.mobil_peticio_3']
+         | map('states') | reject('in', ['', 'unknown', 'unavailable']) | list | count %}
+      ## Mòbil · peticions pendents
+      {% if n == 0 %}Cap petició pendent.{% else %}{{ n }} {{ 'peticions' if n > 1 else 'petició' }} per respondre.{% endif %}
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_text.mobil_peticio_1
+        state_not:
+          - ""
+          - unknown
+          - unavailable
+    card:
+      type: vertical-stack
+      cards:
+        - type: markdown
+          content: >-
+            {% set p = states('input_text.mobil_peticio_1').split('|') %}
+            **{{ p[0] }}** vol afegir el número **{{ p[1] if p | length > 1 else '' }}**
+        - type: horizontal-stack
+          cards:
+            - type: button
+              name: Família
+              icon: mdi:home-heart
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 1
+                  decisio: familia
+            - type: button
+              name: Amic
+              icon: mdi:account-multiple
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 1
+                  decisio: amic
+            - type: button
+              name: Denegar
+              icon: mdi:close-circle
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 1
+                  decisio: denegar
+                confirmation:
+                  text: Segur que vols denegar aquest contacte?
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_text.mobil_peticio_2
+        state_not:
+          - ""
+          - unknown
+          - unavailable
+    card:
+      type: vertical-stack
+      cards:
+        - type: markdown
+          content: >-
+            {% set p = states('input_text.mobil_peticio_2').split('|') %}
+            **{{ p[0] }}** vol afegir el número **{{ p[1] if p | length > 1 else '' }}**
+        - type: horizontal-stack
+          cards:
+            - type: button
+              name: Família
+              icon: mdi:home-heart
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 2
+                  decisio: familia
+            - type: button
+              name: Amic
+              icon: mdi:account-multiple
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 2
+                  decisio: amic
+            - type: button
+              name: Denegar
+              icon: mdi:close-circle
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 2
+                  decisio: denegar
+                confirmation:
+                  text: Segur que vols denegar aquest contacte?
+  - type: conditional
+    conditions:
+      - condition: state
+        entity: input_text.mobil_peticio_3
+        state_not:
+          - ""
+          - unknown
+          - unavailable
+    card:
+      type: vertical-stack
+      cards:
+        - type: markdown
+          content: >-
+            {% set p = states('input_text.mobil_peticio_3').split('|') %}
+            **{{ p[0] }}** vol afegir el número **{{ p[1] if p | length > 1 else '' }}**
+        - type: horizontal-stack
+          cards:
+            - type: button
+              name: Família
+              icon: mdi:home-heart
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 3
+                  decisio: familia
+            - type: button
+              name: Amic
+              icon: mdi:account-multiple
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 3
+                  decisio: amic
+            - type: button
+              name: Denegar
+              icon: mdi:close-circle
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 3
+                  decisio: denegar
+                confirmation:
+                  text: Segur que vols denegar aquest contacte?
   - type: entities
     title: Mòbil · mode nit
     entities:
