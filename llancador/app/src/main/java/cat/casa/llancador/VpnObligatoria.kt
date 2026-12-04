@@ -62,10 +62,19 @@ object VpnObligatoria {
         }
     }
 
-    /** Desa la clau d'entrada a Tailscale i l'aplica de seguida. */
+    /**
+     * Desa la clau d'entrada a Tailscale, l'aplica i obre Tailscale en primer pla:
+     * si no s'obre mai, Android la deixa en segon pla sense xarxa i no arriba a entrar.
+     * L'adult només ha de tocar «Log in».
+     */
     fun desarClau(context: Context, clau: String) {
         prefs(context).edit().putString(CLAU_AUTH, clau).apply()
-        aplicar(context, Configuracio.llegir(context))
+        val config = Configuracio.llegir(context)
+        aplicar(context, config)
+        val paquet = config.vpn?.paquet ?: return
+        context.packageManager.getLaunchIntentForPackage(paquet)?.let { obrir ->
+            runCatching { context.startActivity(obrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
     }
 
     /** Cert si la VPN obligatòria està activa (per a la línia de proves). */
