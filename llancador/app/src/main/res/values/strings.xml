@@ -59,6 +59,19 @@
     <string name="cf_normes_titol">Si vols canviar alguna cosa</string>
     <string name="cf_normes_text">Les normes les decideixen els teus pares i es canvien des de casa. Si vols afegir un contacte o canviar alguna cosa, parla-ho amb ells.</string>
 
+    <!-- Navegador amb horari: nom amb els minuts que queden avui. -->
+    <string name="nom_amb_minuts">%1$s · %2$d min</string>
+
+    <!-- Fons de pantalla -->
+    <string name="enllac_fons">Fons de pantalla</string>
+    <string name="fons_titol">Fons de pantalla</string>
+    <string name="fons_cap_text">Tria el fons de l\'inici i de la pantalla de bloqueig. Si en vols un altre, demana\'l a casa.</string>
+    <string name="fons_cap">Encara no hi ha cap fons aprovat.</string>
+    <string name="fons_baixant">Baixant els fons…</string>
+    <string name="fons_error">No s\'han pogut baixar els fons. Torna-ho a provar d\'aquí a una estona.</string>
+    <string name="fons_error_posar">No s\'ha pogut canviar el fons.</string>
+    <string name="fons_canviat">Fons canviat</string>
+
     <!-- Només per a proves -->
     <string name="estat_proves">Proves: %1$s · %2$s · %3$s\n%4$s (toca per baixar-la ara) · %5$d apps amagades · %6$s</string>
     <string name="estat_vpn_si">VPN obligatòria</string>

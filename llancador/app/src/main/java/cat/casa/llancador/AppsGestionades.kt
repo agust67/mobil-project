@@ -103,8 +103,9 @@ object AppsGestionades {
         val jaAmagades = prefs.getStringSet(CLAU_AMAGADES, emptySet())!!.toMutableSet()
 
         val integrades = paquetsIntegrats(context)
+        // El navegador amb horari només és permès dins la seva franja i mentre quedin minuts.
         val permeses = imprescindibles(context) +
-            config.appsExtra.map { it.paquet } +
+            config.appsExtra.map { it.paquet }.filterNot { TempsNavegador.bloquejat(context, config, it) } +
             config.apps.mapNotNull { integrades[it] }
 
         // Tornem a mostrar les amagades que ara estan permeses.
