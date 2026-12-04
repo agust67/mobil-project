@@ -27,4 +27,9 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
    - La resta (`paquet`, `nom`, `nit`, `apk`): van a `apps_extra`. Si l'APK és a `/var/www/mobil/apks/`,
      l'script hi posa l'adreça i el sha256, i el mòbil la instal·la sol.
    - Les apps no permeses, el mòbil les amaga del tot (setApplicationHidden).
+   - `"sempre": true`: no depèn de cap interruptor (Tailscale). `"casella": false`: s'instal·la però no surt a l'inici.
+   - `vpn` de `base.json` passa tal qual: `{"paquet": "com.tailscale.ipn", "exit_node": "<ID del node filtre-nen>"}`.
+     El mòbil fa de Tailscale la VPN sempre activa amb bloqueig i hi fixa aquest exit node (LXC 106, filtre del nen).
+     La clau d'entrada (d'un sol ús, etiqueta `tag:nen`) NO va aquí: es passa per USB amb
+     `adb shell am broadcast -n cat.casa.llancador/.ClauTailscale --es clau tskey-auth-…`.
 4. El mòbil el baixa de `http://192.168.1.26/configuracio.json` en obrir l'inici i cada 15 minuts.

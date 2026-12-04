@@ -2,7 +2,8 @@
 # Genera /var/www/mobil/configuracio.json a partir de:
 #   - /etc/gestio-mobil/base.json (apps i grups permesos de nit)
 #   - HA: horari del mode nit (input_datetime), contactes (llistes todo)
-#     i apps permeses (interruptors input_boolean.mobil_app_<id> del catàleg de base.json).
+#     i apps permeses (interruptors input_boolean.mobil_app_<id> del catàleg de base.json;
+#     les marcades "sempre": true, com Tailscale, hi són sempre).
 # Si HA no respon o dona valors estranys, no toca el fitxer.
 set -euo pipefail
 . /etc/gestio-mobil/ha.env
@@ -49,7 +50,10 @@ llegir_apps() {
     while read -r entrada; do
         [ -n "$entrada" ] || continue
         id=$(jq -r .id <<<"$entrada")
-        interruptor_ences "input_boolean.mobil_app_$id" || continue
+        # Les apps marcades "sempre" (p. ex. Tailscale) no depenen de cap interruptor.
+        if [ "$(jq -r '.sempre // false' <<<"$entrada")" != "true" ]; then
+            interruptor_ences "input_boolean.mobil_app_$id" || continue
+        fi
         if [ "$(jq -r '.integrada // false' <<<"$entrada")" = "true" ]; then
             integrades=$(jq -c --arg id "$id" '. + [$id]' <<<"$integrades")
         else
@@ -60,7 +64,7 @@ llegir_apps() {
             else
                 entrada=$(jq -c 'del(.apk)' <<<"$entrada")
             fi
-            extres=$(jq -c --argjson e "$entrada" '. + [$e | del(.id)]' <<<"$extres")
+            extres=$(jq -c --argjson e "$entrada" '. + [$e | del(.id, .sempre)]' <<<"$extres")
         fi
     done < <(jq -c '.cataleg[]?' "$BASE")
     jq -nc --argjson a "$integrades" --argjson x "$extres" '{apps: $a, apps_extra: $x}'

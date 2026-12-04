@@ -220,7 +220,7 @@ class MainActivity : AppCompatActivity() {
             }
         // ...i les altres apps permeses des de casa (amb la seva pròpia icona), si ja hi són.
         config.appsExtra
-            .filter { !nit || it.deNit }
+            .filter { it.casella && (!nit || it.deNit) }
             .forEach { extra ->
                 val obrir = packageManager.getLaunchIntentForPackage(extra.paquet) ?: return@forEach
                 val iconaApp = runCatching { packageManager.getApplicationIcon(extra.paquet) }.getOrNull()
@@ -263,6 +263,7 @@ class MainActivity : AppCompatActivity() {
             val config = Configuracio.llegir(app)
             AppsGestionades.aplicar(app, config)
             InstalladorApps.revisar(app, config)
+            VpnObligatoria.aplicar(app, config)
             runOnUiThread {
                 if (!isDestroyed) {
                     mostrarApps()
@@ -354,7 +355,8 @@ class MainActivity : AppCompatActivity() {
                 else R.string.estat_sortints_no
             ),
             ServidorConfig.estat(this),
-            AppsGestionades.quantesAmagades(this)
+            AppsGestionades.quantesAmagades(this),
+            getString(if (VpnObligatoria.activa(this)) R.string.estat_vpn_si else R.string.estat_vpn_no)
         )
         botoTreure.visibility = if (somPropietaris) View.VISIBLE else View.GONE
         botoModeNit.setText(

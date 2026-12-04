@@ -88,6 +88,7 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
             val admin = component(context)
             gestor.clearPackagePersistentPreferredActivities(admin, context.packageName)
             AppsGestionades.mostrarTotes(context)
+            VpnObligatoria.treure(context)
             gestor.setAutoTimeZoneEnabled(admin, true)
             for (restriccio in RESTRICCIONS + RESTRICCIONS_DEFINITIVA) {
                 gestor.clearUserRestriction(admin, restriccio)
