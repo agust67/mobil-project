@@ -1,0 +1,78 @@
+# Script de HA: resol una petició de contacte pendent (posició 1, 2 o 3).
+# Es crea a HA: Configuració → Automatitzacions i escenes → Scripts → Crea script →
+# (⋮) Edita en YAML → enganxar aquest bloc → Desa. Ha de quedar com script.mobil_resoldre_peticio.
+# El fan servir els botons de la targeta i els botons de la notificació de l'iPhone.
+alias: Mòbil resoldre petició
+description: Afegeix la petició pendent a família o amics, o la denega, i la treu de la llista.
+mode: queued
+icon: mdi:account-question
+fields:
+  posicio:
+    name: Posició
+    description: Quina petició pendent (1, 2 o 3).
+    required: true
+    example: 1
+    selector:
+      number:
+        min: 1
+        max: 3
+  decisio:
+    name: Decisió
+    description: familia, amic o denegar.
+    required: true
+    example: familia
+    selector:
+      select:
+        options:
+          - familia
+          - amic
+          - denegar
+sequence:
+  - variables:
+      entitat: "input_text.mobil_peticio_{{ posicio | int }}"
+      valor: "{{ states(entitat) }}"
+      nom: "{{ valor.split('|')[0] if '|' in valor else '' }}"
+      telefon: "{{ valor.split('|')[1] if '|' in valor else '' }}"
+  # Si aquesta posició ja està buida (algú ja l'ha resolta), no fem res.
+  - condition: template
+    value_template: "{{ (telefon | string | length) == 9 }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ decisio == 'familia' }}"
+        sequence:
+          - action: todo.add_item
+            target:
+              entity_id: todo.mobil_familia
+            data:
+              item: "{{ nom }} {{ telefon }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ decisio == 'amic' }}"
+        sequence:
+          - action: todo.add_item
+            target:
+              entity_id: todo.mobil_amics
+            data:
+              item: "{{ nom }} {{ telefon }}"
+  # Treu la petició de la llista de pendents, de la campaneta de HA i de l'iPhone.
+  - action: input_text.set_value
+    target:
+      entity_id: "{{ entitat }}"
+    data:
+      value: ""
+  - action: persistent_notification.dismiss
+    data:
+      notification_id: "mobil_peticio_{{ telefon }}"
+  - action: notify.mobile_app_phone_agusti
+    data:
+      message: clear_notification
+      data:
+        tag: "mobil_peticio_{{ telefon }}"
+  - action: notify.mobile_app_phone_agusti
+    data:
+      title: Mòbil · contacte nou
+      message: >-
+        {% if decisio == 'familia' %}{{ nom }} afegit a família.
+        {% elif decisio == 'amic' %}{{ nom }} afegit a amics.
+        {% else %}{{ nom }} denegat.{% endif %}
