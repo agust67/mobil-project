@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla d'inici: fons de color, hora i data, apps permeses i «Com funciona». -->
+<!-- Pantalla d'inici: fons de pantalla, hora i data, apps permeses, «Com funciona» i «Fons de pantalla».
+     El fons de color (fons_proves) només surt fins que el nen tria un fons aprovat. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
@@ -23,10 +24,11 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="32dp"
-            android:fontFamily="sans-serif-light"
+            android:fontFamily="sans-serif-thin"
             android:format12Hour="HH:mm"
             android:format24Hour="HH:mm"
-            android:textSize="80sp" />
+            android:letterSpacing="0.02"
+            android:textSize="92sp" />
 
         <TextClock
             android:id="@+id/data"
@@ -36,7 +38,9 @@
             android:layout_gravity="center_horizontal"
             android:format12Hour="EEEE d MMMM"
             android:format24Hour="EEEE d MMMM"
-            android:textSize="20sp" />
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.04"
+            android:textSize="18sp" />
 
         <!-- Només surt al mode nit. -->
         <TextView
@@ -60,24 +64,51 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- Apps permeses: el codi hi afegeix files de 4 caselles (element_app). -->
+        <!-- Apps permeses, sobre un panell de vidre fosc: el codi hi afegeix files de 4 caselles (element_app). -->
         <LinearLayout
             android:id="@+id/graella_apps"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:background="@drawable/fons_panell_apps"
+            android:orientation="vertical"
+            android:padding="10dp" />
 
-        <TextView
-            android:id="@+id/enllac_com_funciona"
-            style="@style/TextSobreFons"
+        <!-- Enllaços de baix: «Com funciona el meu mòbil» i «Fons de pantalla». -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="20dp"
-            android:background="?attr/selectableItemBackground"
-            android:padding="6dp"
-            android:text="@string/enllac_com_funciona"
-            android:textSize="13sp" />
+            android:layout_marginTop="14dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/enllac_com_funciona"
+                style="@style/TextSobreFons"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:padding="6dp"
+                android:text="@string/enllac_com_funciona"
+                android:textSize="13sp" />
+
+            <TextView
+                style="@style/TextSobreFons"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="4dp"
+                android:text="·"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/enllac_fons"
+                style="@style/TextSobreFons"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:padding="6dp"
+                android:text="@string/enllac_fons"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <!-- Només en versions de desenvolupament (ho decideix el codi). -->
         <LinearLayout

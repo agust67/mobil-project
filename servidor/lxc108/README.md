@@ -8,6 +8,10 @@ Aquests fitxers no s'instal·len sols: si se'n canvia algun, cal copiar-lo a mà
 | `nginx-mobil.conf` | `/etc/nginx/sites-available/mobil` (enllaçat a `sites-enabled`) |
 | `generar-config-mobil` | `/usr/local/bin/generar-config-mobil` |
 | `generar-config-mobil.service` / `.timer` | `/etc/systemd/system/` (cada minut) |
+| `comprovar-actualitzacions` | `/usr/local/bin/comprovar-actualitzacions` |
+| `comprovar-actualitzacions.service` / `.timer` | `/etc/systemd/system/` (cada dia a les 10:00) |
+| `fons/generar-fons.py` | `/usr/local/bin/generar-fons.py` (genera els fons a `/var/www/mobil/fons`) |
+| `cataleg-nou.json` | (s'afegeix una vegada a `base.json`, vegeu més avall) |
 
 Fitxers que **no** són al repo:
 - `/etc/gestio-mobil/ha.env` (permisos 600): `HA_TOKEN=…`, token de l'usuari de HA `gestio-mobil` (sense administrador). Secret.
@@ -33,3 +37,30 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
      La clau d'entrada (d'un sol ús, etiqueta `tag:nen`) NO va aquí: es passa per USB amb
      `adb shell am broadcast -n cat.casa.llancador/.ClauTailscale --es clau tskey-auth-…`.
 4. El mòbil el baixa de `http://192.168.1.26/configuracio.json` en obrir l'inici i cada 15 minuts.
+5. **Navegador amb horari:** si `base.json` té `"navegador": {"paquet": "…"}`, l'script hi afegeix la franja
+   i els minuts de feiners i de cap de setmana de HA (`input_datetime.mobil_navegador_*_inici/fi`,
+   `input_number.mobil_navegador_*_minuts`; 0 minuts = aquell dia no es pot navegar). El mòbil amaga el
+   navegador fora de la franja o quan s'acaben els minuts. Per comptar els minuts, una vegada per USB:
+   `adb shell appops set cat.casa.llancador GET_USAGE_STATS allow`.
+   El paquet és `com.android.chrome` a l'emulador i `app.vanadium.browser` al Pixel (GrapheneOS).
+6. **Fons de pantalla:** cada imatge `.jpg`/`.png` de `/var/www/mobil/fons` surt a la llista `fons`;
+   el nen en tria una des de «Fons de pantalla» (o mantenint premut l'inici).
+7. **Actualitzacions:** `comprovar-actualitzacions` mira cada dia les entrades del catàleg amb
+   `"fdroid": true` (o `"github": "propietari/repo"` + `"patro"`) i avisa a l'iPhone si n'hi ha de noves.
+   Amb `input_boolean.mobil_actualitzacions_automatiques` encès, també baixa l'APK nou (i baixa el primer,
+   si encara no hi és). El mòbil instal·la sol qualsevol APK que canviï (compara el sha256) i mai torna enrere
+   de versió. Un APK només s'actualitza si està signat igual que el que ja hi ha al mòbil.
+8. **Catàleg amb apps del sistema:** una entrada sense `apk` (només `paquet`) serveix per a apps que ja
+   porta el mòbil (Fitxers, navegador…): amagada fins que s'encén l'interruptor de HA.
+
+### Afegir el catàleg nou a base.json (una vegada)
+
+Afegeix les entrades de `cataleg-nou.json` que encara no hi són (per `id`) i el navegador amb horari:
+
+```
+cp -p /etc/gestio-mobil/base.json /etc/gestio-mobil/base.json.bak-AAAAMMDD
+jq --slurpfile n /root/cataleg-nou.json \
+   '.cataleg as $c | .cataleg = $c + [$n[0][] | select(.id as $i | ($c | map(.id) | index($i)) == null)]
+    | .navegador = {paquet: "com.android.chrome"}' \
+   /etc/gestio-mobil/base.json > /tmp/base.json && mv /tmp/base.json /etc/gestio-mobil/base.json
+```

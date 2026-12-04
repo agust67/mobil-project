@@ -1,0 +1,8 @@
+[
+  {"id": "navegador", "paquet": "com.android.chrome", "nom": "Navegador", "nit": false},
+  {"id": "calendari", "paquet": "org.fossify.calendar", "nom": "Calendari", "nit": false, "apk": "calendari.apk", "fdroid": true},
+  {"id": "notes", "paquet": "org.fossify.notes", "nom": "Notes", "nit": false, "apk": "notes.apk", "fdroid": true},
+  {"id": "galeria", "paquet": "org.fossify.gallery", "nom": "Galeria", "nit": false, "apk": "galeria.apk", "fdroid": true},
+  {"id": "xat", "paquet": "chat.fluffy.fluffychat", "nom": "Xat", "nit": false, "apk": "xat.apk", "fdroid": true},
+  {"id": "fitxers", "paquet": "com.android.documentsui", "nom": "Fitxers", "nit": false}
+]

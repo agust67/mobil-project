@@ -23,6 +23,16 @@ data class AppExtra(
 /** VPN obligatòria del mòbil: l'app (Tailscale) i l'exit node per on ha de sortir tot. */
 data class Vpn(val paquet: String, val exitNode: String?)
 
+/** Franja del navegador d'un tipus de dia: de [inici] a [fi], com a molt [minuts] en total. */
+data class FranjaNavegador(val inici: LocalTime, val fi: LocalTime, val minuts: Int)
+
+/**
+ * Navegador amb horari: l'app [paquet] només es pot obrir dins la franja del dia
+ * (feiners o cap de setmana) i fins que s'acaben els minuts del dia.
+ * Si una franja és null, aquell tipus de dia no es pot navegar.
+ */
+data class Navegador(val paquet: String, val feiners: FranjaNavegador?, val capDeSetmana: FranjaNavegador?)
+
 /** Un contacte al qual el nen pot trucar. El grup serveix per al mode nit. */
 data class Contacte(val nom: String, val telefon: String, val grup: String = "familia")
 
@@ -49,7 +59,11 @@ data class Configuracio(
     /** Altres apps permeses (per nom de paquet), triades des de HA. */
     val appsExtra: List<AppExtra> = emptyList(),
     /** VPN obligatòria, o null si encara no n'hi ha. */
-    val vpn: Vpn? = null
+    val vpn: Vpn? = null,
+    /** Navegador amb horari i límit de temps, o null si no n'hi ha. */
+    val navegador: Navegador? = null,
+    /** Fons de pantalla aprovats que el nen pot triar (adreces d'imatges del servidor de casa). */
+    val fons: List<String> = emptyList()
 ) {
 
     companion object {
@@ -139,7 +153,32 @@ data class Configuracio(
                 else Vpn(paquet, v.optString("exit_node").takeIf { it.isNotBlank() })
             }
 
-            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra, vpn)
+            val navegador = arrel.optJSONObject("navegador")?.let { n ->
+                val paquet = n.optString("paquet")
+                if (paquet.isBlank()) null
+                else Navegador(paquet, franja(n.optJSONObject("feiners")), franja(n.optJSONObject("cap_setmana")))
+            }
+
+            val fons = arrel.optJSONArray("fons")?.let { textos(it) }
+                ?.filter { it.startsWith("http") } ?: emptyList()
+
+            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra, vpn, navegador, fons)
+        }
+
+        /** Una franja del navegador, o null si no n'hi ha o té 0 minuts. */
+        private fun franja(objecte: JSONObject?): FranjaNavegador? {
+            if (objecte == null) return null
+            return try {
+                val minuts = objecte.optInt("minuts", 0)
+                if (minuts <= 0) null
+                else FranjaNavegador(
+                    LocalTime.parse(objecte.getString("inici")),
+                    LocalTime.parse(objecte.getString("fi")),
+                    minuts
+                )
+            } catch (e: Exception) {
+                null
+            }
         }
 
         private fun textos(llista: JSONArray): List<String> =

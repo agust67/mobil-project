@@ -1,0 +1,67 @@
+# Paquet de HA del mòbil: ajudants nous (navegador amb horari, actualitzacions i apps noves).
+# Va a /config/packages/mobil.yaml. Cal que configuration.yaml tingui:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# Els ajudants que ja es van crear des de la interfície (mode nit, apps rellotge/calculadora/
+# càmera/música, peticions) NO són aquí, perquè no surtin repetits.
+# Sense «initial» a propòsit: així HA recorda els valors que es posin al panell
+# (amb «initial», tornarien al valor inicial cada vegada que es reinicia HA).
+
+input_datetime:
+  mobil_navegador_feiners_inici:
+    name: Mòbil · navegador feiners des de
+    has_date: false
+    has_time: true
+  mobil_navegador_feiners_fi:
+    name: Mòbil · navegador feiners fins a
+    has_date: false
+    has_time: true
+  mobil_navegador_cap_setmana_inici:
+    name: Mòbil · navegador cap de setmana des de
+    has_date: false
+    has_time: true
+  mobil_navegador_cap_setmana_fi:
+    name: Mòbil · navegador cap de setmana fins a
+    has_date: false
+    has_time: true
+
+input_number:
+  mobil_navegador_feiners_minuts:
+    name: Mòbil · navegador feiners, minuts al dia
+    min: 0
+    max: 180
+    step: 5
+    unit_of_measurement: min
+    mode: slider
+    icon: mdi:timer-outline
+  mobil_navegador_cap_setmana_minuts:
+    name: Mòbil · navegador cap de setmana, minuts al dia
+    min: 0
+    max: 240
+    step: 5
+    unit_of_measurement: min
+    mode: slider
+    icon: mdi:timer-outline
+
+input_boolean:
+  mobil_actualitzacions_automatiques:
+    name: Mòbil · actualitzacions automàtiques
+    icon: mdi:update
+  mobil_app_navegador:
+    name: Mòbil · app Navegador
+    icon: mdi:web
+  mobil_app_calendari:
+    name: Mòbil · app Calendari
+    icon: mdi:calendar
+  mobil_app_notes:
+    name: Mòbil · app Notes
+    icon: mdi:note-text-outline
+  mobil_app_galeria:
+    name: Mòbil · app Galeria
+    icon: mdi:image-multiple
+  mobil_app_xat:
+    name: Mòbil · app Xat
+    icon: mdi:chat
+  mobil_app_fitxers:
+    name: Mòbil · app Fitxers
+    icon: mdi:folder

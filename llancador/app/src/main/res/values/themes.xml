@@ -7,6 +7,12 @@
 
     <style name="Theme.Llancador" parent="Base.Theme.Llancador" />
 
+    <!-- Pantalla d'inici: es veu el fons de pantalla del sistema (el que tria el nen). -->
+    <style name="Theme.Llancador.Inici" parent="Theme.Llancador">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
     <!-- Finestra transparent: només es veu el diàleg (per al 112). -->
     <style name="Theme.Llancador.Transparent" parent="Theme.Llancador">
         <item name="android:windowIsTranslucent">true</item>

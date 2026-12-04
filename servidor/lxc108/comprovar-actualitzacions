@@ -1,0 +1,102 @@
+#!/bin/bash
+# Busca versions noves de les apps del catàleg del mòbil i avisa a l'iPhone.
+#
+# Mira les entrades de /etc/gestio-mobil/base.json → "cataleg" que tenen "apk" i un origen:
+#   "fdroid": true                → F-Droid (https://f-droid.org/api/v1/packages/<paquet>)
+#   "github": "propietari/repo"   → darrera versió publicada a GitHub, amb "patro" (regex del nom de l'APK)
+# La versió que hi ha ara a /var/www/mobil/apks es desa a /var/www/mobil/apks/versions.json.
+#
+# Si a HA està encès input_boolean.mobil_actualitzacions_automatiques, baixa l'APK nou
+# i el posa al lloc del vell (amb còpia .bak); el mòbil l'instal·la sol en menys de 15 minuts.
+# Si està apagat, només avisa. En tots dos casos envia una notificació a l'iPhone.
+#
+# Important: un APK només s'actualitza si el nou està signat igual que el que hi ha al mòbil.
+# Per això les apps de F-Droid s'han de baixar de F-Droid des del primer dia.
+set -euo pipefail
+shopt -s inherit_errexit
+. /etc/gestio-mobil/ha.env
+HA=http://192.168.1.15:8123
+BASE=/etc/gestio-mobil/base.json
+APKS=/var/www/mobil/apks
+VERSIONS=$APKS/versions.json
+NOTIFICA=notify.mobile_app_phone_agusti
+
+[ -f "$VERSIONS" ] || echo '{}' > "$VERSIONS"
+
+automatiques=false
+if curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
+    "$HA/api/states/input_boolean.mobil_actualitzacions_automatiques" | jq -e '.state == "on"' >/dev/null; then
+    automatiques=true
+fi
+
+avisar() {
+    jq -nc --arg t "Mòbil · actualitzacions" --arg m "$1" \
+        '{title: $t, message: $m, data: {url: "/dashboard-mobil/0", clickAction: "/dashboard-mobil/0"}}' |
+    curl -sf --max-time 10 -X POST -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" \
+        -d @- "$HA/api/services/${NOTIFICA/.//}" >/dev/null || echo "No s'ha pogut avisar a HA" >&2
+}
+
+# Darrera versió d'una app: escriu «codi nom adreça» (codi = versionCode o etiqueta de GitHub).
+darrera_fdroid() {
+    local paquet=$1 dades codi nom
+    dades=$(curl -sf --max-time 30 "https://f-droid.org/api/v1/packages/$paquet")
+    codi=$(jq -er .suggestedVersionCode <<<"$dades")
+    nom=$(jq -r --argjson c "$codi" '[.packages[] | select(.versionCode == $c) | .versionName][0] // $c' <<<"$dades")
+    echo "$codi $nom https://f-droid.org/repo/${paquet}_${codi}.apk"
+}
+
+darrera_github() {
+    local repo=$1 patro=$2 dades etiqueta adreca
+    dades=$(curl -sf --max-time 30 "https://api.github.com/repos/$repo/releases/latest")
+    etiqueta=$(jq -er .tag_name <<<"$dades")
+    adreca=$(jq -er --arg p "$patro" '[.assets[] | select(.name | test($p)) | .browser_download_url][0]' <<<"$dades")
+    echo "$etiqueta $etiqueta $adreca"
+}
+
+noves=()
+while read -r entrada; do
+    [ -n "$entrada" ] || continue
+    paquet=$(jq -r .paquet <<<"$entrada")
+    nom_app=$(jq -r '.nom // .paquet' <<<"$entrada")
+    fitxer=$(jq -r .apk <<<"$entrada")
+    if [ "$(jq -r '.fdroid // false' <<<"$entrada")" = "true" ]; then
+        linia=$(darrera_fdroid "$paquet") || { echo "F-Droid no respon per a $paquet" >&2; continue; }
+    elif [ -n "$(jq -r '.github // empty' <<<"$entrada")" ]; then
+        linia=$(darrera_github "$(jq -r .github <<<"$entrada")" "$(jq -r '.patro // "\\.apk$"' <<<"$entrada")") ||
+            { echo "GitHub no respon per a $paquet" >&2; continue; }
+    else
+        continue
+    fi
+    read -r codi versio adreca <<<"$linia"
+    actual=$(jq -r --arg p "$paquet" '.[$p].codi // empty' "$VERSIONS")
+    if [ -z "$actual" ] && [ -f "$APKS/$fitxer" ]; then
+        # Primera vegada: considerem que l'APK que hi ha és el darrer i només ho anotem.
+        jq --arg p "$paquet" --arg c "$codi" --arg v "$versio" '.[$p] = {codi: $c, versio: $v}' "$VERSIONS" > "$VERSIONS.nou"
+        mv "$VERSIONS.nou" "$VERSIONS"
+        continue
+    fi
+    [ "$actual" = "$codi" ] && continue
+
+    if [ "$automatiques" = true ]; then
+        temporal=$(mktemp "$APKS/.baixant.XXXXXX")
+        if curl -sfL --max-time 600 -o "$temporal" "$adreca" && [ "$(head -c 2 "$temporal")" = "PK" ]; then
+            [ -f "$APKS/$fitxer" ] && cp -p "$APKS/$fitxer" "$APKS/$fitxer.bak"
+            chmod 644 "$temporal"
+            mv "$temporal" "$APKS/$fitxer"
+            jq --arg p "$paquet" --arg c "$codi" --arg v "$versio" '.[$p] = {codi: $c, versio: $v}' "$VERSIONS" > "$VERSIONS.nou"
+            mv "$VERSIONS.nou" "$VERSIONS"
+            noves+=("$nom_app $versio: baixada, el mòbil la posarà al dia sol")
+        else
+            rm -f "$temporal"
+            noves+=("$nom_app $versio: no s'ha pogut baixar")
+        fi
+    else
+        noves+=("$nom_app $versio: nova versió disponible (encén «Actualitzacions automàtiques» per instal·lar-la)")
+    fi
+done < <(jq -c '.cataleg[]? | select(.apk != null)' "$BASE")
+
+if [ ${#noves[@]} -gt 0 ]; then
+    missatge=$(printf '%s\n' "${noves[@]}")
+    echo "$missatge"
+    avisar "$missatge"
+fi
