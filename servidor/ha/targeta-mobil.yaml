@@ -163,6 +163,42 @@ cards:
         name: Càmera
       - entity: input_boolean.mobil_app_musica
         name: Música
+      - entity: input_boolean.mobil_app_navegador
+        name: Navegador
+      - entity: input_boolean.mobil_app_xat
+        name: Xat
+      - entity: input_boolean.mobil_app_calendari
+        name: Calendari
+      - entity: input_boolean.mobil_app_notes
+        name: Notes
+      - entity: input_boolean.mobil_app_galeria
+        name: Galeria
+      - entity: input_boolean.mobil_app_fitxers
+        name: Fitxers
+  - type: entities
+    title: Mòbil · navegador
+    entities:
+      - type: section
+        label: Feiners (dilluns a divendres)
+      - entity: input_datetime.mobil_navegador_feiners_inici
+        name: Des de
+      - entity: input_datetime.mobil_navegador_feiners_fi
+        name: Fins a
+      - entity: input_number.mobil_navegador_feiners_minuts
+        name: Minuts al dia (0 = gens)
+      - type: section
+        label: Cap de setmana
+      - entity: input_datetime.mobil_navegador_cap_setmana_inici
+        name: Des de
+      - entity: input_datetime.mobil_navegador_cap_setmana_fi
+        name: Fins a
+      - entity: input_number.mobil_navegador_cap_setmana_minuts
+        name: Minuts al dia (0 = gens)
+  - type: entities
+    title: Mòbil · actualitzacions
+    entities:
+      - entity: input_boolean.mobil_actualitzacions_automatiques
+        name: Instal·lar les versions noves soles
   - type: todo-list
     title: Mòbil · família
     entity: todo.mobil_familia

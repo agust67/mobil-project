@@ -1,0 +1,10 @@
+[Unit]
+Description=Busca actualitzacions de les apps del mòbil cada dia
+
+[Timer]
+OnCalendar=*-*-* 10:00:00
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
