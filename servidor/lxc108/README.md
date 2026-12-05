@@ -42,7 +42,7 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
    `input_number.mobil_navegador_*_minuts`; 0 minuts = aquell dia no es pot navegar). El mòbil amaga el
    navegador fora de la franja o quan s'acaben els minuts. Per comptar els minuts, una vegada per USB:
    `adb shell appops set cat.casa.llancador GET_USAGE_STATS allow`.
-   El paquet és `com.android.chrome` a l'emulador i `app.vanadium.browser` al Pixel (GrapheneOS).
+   El paquet és `com.stoutner.privacybrowser.standard` (Privacy Browser) a l'emulador i `app.vanadium.browser` al Pixel (GrapheneOS).
 6. **Fons de pantalla:** cada imatge `.jpg`/`.png` de `/var/www/mobil/fons` surt a la llista `fons`;
    el nen en tria una des de «Fons de pantalla» (o mantenint premut l'inici).
 7. **Actualitzacions:** `comprovar-actualitzacions` mira cada dia les entrades del catàleg amb
@@ -61,6 +61,6 @@ Afegeix les entrades de `cataleg-nou.json` que encara no hi són (per `id`) i el
 cp -p /etc/gestio-mobil/base.json /etc/gestio-mobil/base.json.bak-AAAAMMDD
 jq --slurpfile n /root/cataleg-nou.json \
    '.cataleg as $c | .cataleg = $c + [$n[0][] | select(.id as $i | ($c | map(.id) | index($i)) == null)]
-    | .navegador = {paquet: "com.android.chrome"}' \
+    | .navegador = {paquet: "com.stoutner.privacybrowser.standard"}' \
    /etc/gestio-mobil/base.json > /tmp/base.json && mv /tmp/base.json /etc/gestio-mobil/base.json
 ```

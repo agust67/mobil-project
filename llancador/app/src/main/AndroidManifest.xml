@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Per posar el fons de pantalla que tria el nen d'entre els aprovats. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Per comptar els minuts del navegador. Es dona una vegada per USB:
+         adb shell appops set cat.casa.llancador GET_USAGE_STATS allow -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
