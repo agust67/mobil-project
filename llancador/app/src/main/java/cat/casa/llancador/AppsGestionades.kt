@@ -103,8 +103,9 @@ object AppsGestionades {
         val jaAmagades = prefs.getStringSet(CLAU_AMAGADES, emptySet())!!.toMutableSet()
 
         val integrades = paquetsIntegrats(context)
+        // El navegador amb horari només és permès dins la seva franja i mentre quedin minuts.
         val permeses = imprescindibles(context) +
-            config.appsExtra.map { it.paquet } +
+            config.appsExtra.map { it.paquet }.filterNot { TempsNavegador.bloquejat(context, config, it) } +
             config.apps.mapNotNull { integrades[it] }
 
         // Tornem a mostrar les amagades que ara estan permeses.
@@ -118,8 +119,11 @@ object AppsGestionades {
         // Amaguem les que tenen icona i no estan permeses.
         for (paquet in appsAmbIcona(context)) {
             if (paquet in permeses) continue
-            if (runCatching { gestor.setApplicationHidden(admin, paquet, true) }.getOrDefault(false)) {
+            val resultat = runCatching { gestor.setApplicationHidden(admin, paquet, true) }
+            if (resultat.getOrDefault(false)) {
                 jaAmagades += paquet
+            } else {
+                android.util.Log.w("Llancador", "No s'ha pogut amagar $paquet: ${resultat.exceptionOrNull() ?: "el sistema ho ha refusat"}")
             }
         }
         prefs.edit().putStringSet(CLAU_AMAGADES, jaAmagades).apply()

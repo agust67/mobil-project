@@ -6,6 +6,13 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Per baixar la configuració del servidor de casa. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Per posar el fons de pantalla que tria el nen d'entre els aprovats. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Per comptar els minuts del navegador. Es dona una vegada per USB:
+         adb shell appops set cat.casa.llancador GET_USAGE_STATS allow -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
@@ -33,6 +40,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:theme="@style/Theme.Llancador.Inici"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -101,6 +109,16 @@
         <!-- Resultat de les instal·lacions d'apps que ve de casa. -->
         <receiver
             android:name=".ResultatInstallacio"
+            android:exported="false" />
+
+        <!-- Revisió del navegador quan s'acaba la franja o els minuts. -->
+        <receiver
+            android:name=".RevisioNavegador"
+            android:exported="false" />
+
+        <!-- Fons de pantalla aprovats que venen de casa. -->
+        <activity
+            android:name=".FonsActivity"
             android:exported="false" />
 
         <!-- Clau d'entrada a Tailscale, enviada per USB des de l'ordinador (només adb té DUMP). -->

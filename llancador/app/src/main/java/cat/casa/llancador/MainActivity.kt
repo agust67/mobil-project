@@ -14,7 +14,9 @@ import android.os.Looper
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -31,8 +33,10 @@ import androidx.core.view.WindowInsetsCompat
 /**
  * Pantalla d'inici del mòbil.
  *
- * Fons de color, hora i data a dalt, i a baix les apps permeses per la
- * configuració (en files de quatre) i l'enllaç a «Com funciona el meu mòbil».
+ * Fons de pantalla triat pel nen (o el fons de color, si encara no n'ha triat cap),
+ * hora i data a dalt, i a baix les apps permeses per la configuració (en files de
+ * quatre, sobre un panell de vidre) i els enllaços a «Com funciona el meu mòbil» i
+ * «Fons de pantalla». Mantenir premut l'inici també obre «Fons de pantalla».
  * Al mode nit només queden les apps de nit. El 112 és al panell de dalt (Tile112).
  *
  * Com a Device Owner, en mostrar-se aplica les normes del mòbil i, si cal,
@@ -112,7 +116,8 @@ class MainActivity : AppCompatActivity() {
     private val rellotge = Handler(Looper.getMainLooper())
     private val revisarModeNit = object : Runnable {
         override fun run() {
-            mostrarApps()
+            // També revisa el navegador amb horari (que s'obri o es tanqui a l'hora).
+            gestionarApps()
             baixarConfig()
             rellotge.postDelayed(this, 30_000)
         }
@@ -144,6 +149,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.enllac_com_funciona).setOnClickListener {
             startActivity(Intent(this, ComFuncionaActivity::class.java))
         }
+        findViewById<View>(R.id.enllac_fons).setOnClickListener { obrirFons() }
+        findViewById<View>(R.id.main).setOnLongClickListener {
+            obrirFons()
+            true
+        }
         botoTreure.setOnClickListener { deixarDeSerPropietari() }
         // Proves: tocar la línia d'estat baixa la configuració del servidor ara mateix.
         textEstat.setOnClickListener {
@@ -171,6 +181,34 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         llanterna.escoltar()
         rellotge.post(revisarModeNit)
+        animarEntrada()
+    }
+
+    /** Les apps pugen suaument cada vegada que es torna a l'inici. */
+    private fun animarEntrada() {
+        val desplacament = 24 * resources.displayMetrics.density
+        graellaApps.alpha = 0f
+        graellaApps.translationY = desplacament
+        graellaApps.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(320)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+    }
+
+    private fun obrirFons() {
+        startActivity(Intent(this, FonsActivity::class.java))
+    }
+
+    /**
+     * Si el nen ja ha triat un fons aprovat, es veu el fons de pantalla amb una ombra suau;
+     * si no, el fons de color de sempre.
+     */
+    private fun pintarFons() {
+        findViewById<View>(R.id.main).setBackgroundResource(
+            if (FonsPantalla.triat(this)) R.drawable.ombra_inici else R.drawable.fons_proves
+        )
     }
 
     override fun onStop() {
@@ -184,6 +222,7 @@ class MainActivity : AppCompatActivity() {
         // Cada vegada que es mostra l'inici, ens assegurem que les normes segueixen aplicades.
         AdministradorDispositiu.aplicarNormes(this)
         demanarRolsSiCal()
+        pintarFons()
         mostrarApps()
         mostrarEstat()
         gestionarApps()
@@ -219,16 +258,27 @@ class MainActivity : AppCompatActivity() {
                 }, app.obrir)
             }
         // ...i les altres apps permeses des de casa (amb la seva pròpia icona), si ja hi són.
+        // El navegador amb horari: fora de la franja o sense minuts no surt; dins, diu quants en queden.
+        val navegador = config.navegador
+        val estatNavegador = if (navegador != null) TempsNavegador.estat(this, config) else null
         config.appsExtra
             .filter { it.casella && (!nit || it.deNit) }
+            .filter { navegador == null || it.paquet != navegador.paquet || estatNavegador?.permes == true }
             .forEach { extra ->
                 val obrir = packageManager.getLaunchIntentForPackage(extra.paquet) ?: return@forEach
                 val iconaApp = runCatching { packageManager.getApplicationIcon(extra.paquet) }.getOrNull()
+                val etiqueta = estatNavegador?.minutsQueden
+                    ?.takeIf { extra.paquet == navegador?.paquet }
+                    ?.let { getString(R.string.nom_amb_minuts, extra.nom, it) }
+                    ?: extra.nom
                 caselles += Casella(extra.paquet, { icona, nom ->
                     icona.setImageDrawable(iconaApp)
                     icona.background = null
                     icona.setPadding(0, 0, 0, 0)
-                    nom.text = extra.nom
+                    nom.text = etiqueta
+                    // El navegador porta els minuts en una segona línia.
+                    nom.maxLines = if (etiqueta.contains('\n')) 2 else 1
+                    nom.gravity = android.view.Gravity.CENTER_HORIZONTAL
                 }, { obrirApp(obrir) })
             }
 
@@ -245,6 +295,7 @@ class MainActivity : AppCompatActivity() {
                 val icona = vista.findViewById<ImageView>(R.id.icona_app)
                 casella.pintar(icona, vista.findViewById(R.id.nom_app))
                 vista.setOnClickListener { casella.obrir() }
+                vista.setOnTouchListener(::encongir)
                 if (casella.clau == "llanterna") iconaLlanterna = icona
                 fila.addView(vista, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }
@@ -264,6 +315,7 @@ class MainActivity : AppCompatActivity() {
             AppsGestionades.aplicar(app, config)
             InstalladorApps.revisar(app, config)
             VpnObligatoria.aplicar(app, config)
+            TempsNavegador.programarRevisio(app, config)
             runOnUiThread {
                 if (!isDestroyed) {
                     mostrarApps()
@@ -271,6 +323,18 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    /** En prémer una app, la icona s'encongeix una mica i torna a la mida en deixar-la anar. */
+    @Suppress("ClickableViewAccessibility")
+    private fun encongir(vista: View, event: MotionEvent): Boolean {
+        val escala = when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> 0.9f
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> 1f
+            else -> return false
+        }
+        vista.animate().scaleX(escala).scaleY(escala).setDuration(110).start()
+        return false
     }
 
     /** Obre una app del sistema (rellotge, calculadora, càmera) o una app permesa. */
@@ -356,7 +420,8 @@ class MainActivity : AppCompatActivity() {
             ),
             ServidorConfig.estat(this),
             AppsGestionades.quantesAmagades(this),
-            getString(if (VpnObligatoria.activa(this)) R.string.estat_vpn_si else R.string.estat_vpn_no)
+            getString(if (VpnObligatoria.activa(this)) R.string.estat_vpn_si else R.string.estat_vpn_no),
+            estatNavegador()
         )
         botoTreure.visibility = if (somPropietaris) View.VISIBLE else View.GONE
         botoModeNit.setText(
@@ -365,6 +430,25 @@ class MainActivity : AppCompatActivity() {
                 true -> R.string.boto_mode_nit_forcat
                 false -> R.string.boto_mode_dia_forcat
             }
+        )
+    }
+
+    /** Proves: minuts usats del navegador, si es pot fer servir ara i si està amagat. */
+    private fun estatNavegador(): String {
+        val config = Configuracio.llegir(this)
+        val navegador = config.navegador ?: return "Navegador: sense horari"
+        val franja = TempsNavegador.franjaAvui(navegador)
+        val estat = TempsNavegador.estat(this, config)
+        val amagat = runCatching {
+            getSystemService(DevicePolicyManager::class.java)
+                .isApplicationHidden(AdministradorDispositiu.component(this), navegador.paquet)
+        }.getOrDefault(false)
+        return getString(
+            R.string.estat_navegador,
+            TempsNavegador.minutsUsatsAvui(this, navegador.paquet)?.toString() ?: "?",
+            franja?.minuts?.toString() ?: "0",
+            if (estat.permes) "permès" else "bloquejat",
+            if (amagat) "amagat" else "visible"
         )
     }
 

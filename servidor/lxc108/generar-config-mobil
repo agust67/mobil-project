@@ -4,14 +4,21 @@
 #   - HA: horari del mode nit (input_datetime), contactes (llistes todo)
 #     i apps permeses (interruptors input_boolean.mobil_app_<id> del catàleg de base.json;
 #     les marcades "sempre": true, com Tailscale, hi són sempre).
+#   - HA: navegador amb horari (si base.json té "navegador"): franja i minuts
+#     de feiners i de cap de setmana (input_datetime / input_number mobil_navegador_*).
+#   - Fons de pantalla aprovats: les imatges .jpg/.png de /var/www/mobil/fons.
 # Si HA no respon o dona valors estranys, no toca el fitxer.
 set -euo pipefail
+# Que un error dins de $(...) també aturi l'script (p. ex. HA no respon).
+shopt -s inherit_errexit
 . /etc/gestio-mobil/ha.env
 HA=http://192.168.1.15:8123
 BASE=/etc/gestio-mobil/base.json
 DESTI=/var/www/mobil/configuracio.json
 APKS=/var/www/mobil/apks
 URL_APKS=http://192.168.1.26/apks
+FONS=/var/www/mobil/fons
+URL_FONS=http://192.168.1.26/fons
 
 llegir_hora() {
     local h
@@ -70,18 +77,69 @@ llegir_apps() {
     jq -nc --argjson a "$integrades" --argjson x "$extres" '{apps: $a, apps_extra: $x}'
 }
 
+# Número sencer d'un input_number de HA (p. ex. minuts). Si falla o és estrany, s'atura.
+llegir_numero() {
+    local n
+    n=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" "$HA/api/states/$1" | jq -er '.state | tonumber | floor')
+    [[ "$n" =~ ^[0-9]+$ ]] || { echo "Valor estrany a $1: $n" >&2; exit 1; }
+    echo "$n"
+}
+
+# Franja del navegador d'un tipus de dia (feiners o cap_setmana): {"inici","fi","minuts"},
+# o null si els minuts són 0 (aquell tipus de dia no es pot navegar).
+llegir_franja() {
+    local i f m
+    i=$(llegir_hora "input_datetime.mobil_navegador_$1_inici")
+    f=$(llegir_hora "input_datetime.mobil_navegador_$1_fi")
+    m=$(llegir_numero "input_number.mobil_navegador_$1_minuts")
+    if [ "$m" -eq 0 ] || [[ ! "$i" < "$f" ]]; then echo null; return; fi
+    jq -nc --arg i "$i" --arg f "$f" --argjson m "$m" '{inici: $i, fi: $f, minuts: $m}'
+}
+
+# Navegador amb horari: el paquet ve de base.json ("navegador": {"paquet": "..."}),
+# l'horari i els minuts, de HA. Si base.json no en té, null (navegador sense límits).
+llegir_navegador() {
+    local paquet feiners cap_setmana
+    paquet=$(jq -r '.navegador.paquet // empty' "$BASE")
+    [ -n "$paquet" ] || { echo null; return; }
+    feiners=$(llegir_franja feiners)
+    cap_setmana=$(llegir_franja cap_setmana)
+    jq -nc --arg p "$paquet" --argjson fe "$feiners" --argjson cs "$cap_setmana" \
+        '{paquet: $p, feiners: $fe, cap_setmana: $cs}'
+}
+
+# Fons de pantalla aprovats: adreça de cada imatge de $FONS. La «v» canvia si es
+# canvia la imatge, perquè el mòbil la torni a baixar.
+llegir_fons() {
+    local llista="[]" fitxer nom versio
+    shopt -s nullglob
+    for fitxer in "$FONS"/*.jpg "$FONS"/*.jpeg "$FONS"/*.png; do
+        nom=$(basename "$fitxer")
+        [[ "$nom" =~ ^[A-Za-z0-9._-]+$ ]] || continue
+        versio=$(stat -c %Y-%s "$fitxer")
+        llista=$(jq -c --arg u "$URL_FONS/$nom?v=$versio" '. + [$u]' <<<"$llista")
+    done
+    shopt -u nullglob
+    echo "$llista"
+}
+
 inici=$(llegir_hora input_datetime.mode_nit_inici)
 final=$(llegir_hora input_datetime.mode_nit_fi)
 contactes=$(llegir_contactes)
 [ "$(jq length <<<"$contactes")" -gt 0 ] || { echo "HA no ha tornat cap contacte: no toco res" >&2; exit 1; }
 apps=$(llegir_apps)
+navegador=$(llegir_navegador)
+fons=$(llegir_fons)
 
 nou=$(mktemp /var/www/mobil/.nou.XXXXXX)
 trap 'rm -f "$nou"' EXIT
 # Si base.json té catàleg, les apps són les fixes (telèfon, llanterna) + les enceses a HA.
 jq --arg i "$inici" --arg f "$final" --argjson c "$contactes" --argjson a "$apps" \
+    --argjson n "$navegador" --argjson fons "$fons" \
     '.mode_nit.inici = $i | .mode_nit.fi = $f | .contactes = $c
-     | if has("cataleg") then (.apps = (.apps + $a.apps) | .apps_extra = $a.apps_extra | del(.cataleg)) else . end' \
+     | if has("cataleg") then (.apps = (.apps + $a.apps) | .apps_extra = $a.apps_extra | del(.cataleg)) else . end
+     | if $n == null then del(.navegador) else .navegador = $n end
+     | .fons = $fons' \
     "$BASE" > "$nou"
 
 if ! cmp -s "$nou" "$DESTI"; then
