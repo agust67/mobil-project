@@ -119,8 +119,11 @@ object AppsGestionades {
         // Amaguem les que tenen icona i no estan permeses.
         for (paquet in appsAmbIcona(context)) {
             if (paquet in permeses) continue
-            if (runCatching { gestor.setApplicationHidden(admin, paquet, true) }.getOrDefault(false)) {
+            val resultat = runCatching { gestor.setApplicationHidden(admin, paquet, true) }
+            if (resultat.getOrDefault(false)) {
                 jaAmagades += paquet
+            } else {
+                android.util.Log.w("Llancador", "No s'ha pogut amagar $paquet: ${resultat.exceptionOrNull() ?: "el sistema ho ha refusat"}")
             }
         }
         prefs.edit().putStringSet(CLAU_AMAGADES, jaAmagades).apply()

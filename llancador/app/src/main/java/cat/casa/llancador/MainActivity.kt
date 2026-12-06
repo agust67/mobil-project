@@ -420,7 +420,8 @@ class MainActivity : AppCompatActivity() {
             ),
             ServidorConfig.estat(this),
             AppsGestionades.quantesAmagades(this),
-            getString(if (VpnObligatoria.activa(this)) R.string.estat_vpn_si else R.string.estat_vpn_no)
+            getString(if (VpnObligatoria.activa(this)) R.string.estat_vpn_si else R.string.estat_vpn_no),
+            estatNavegador()
         )
         botoTreure.visibility = if (somPropietaris) View.VISIBLE else View.GONE
         botoModeNit.setText(
@@ -429,6 +430,25 @@ class MainActivity : AppCompatActivity() {
                 true -> R.string.boto_mode_nit_forcat
                 false -> R.string.boto_mode_dia_forcat
             }
+        )
+    }
+
+    /** Proves: minuts usats del navegador, si es pot fer servir ara i si està amagat. */
+    private fun estatNavegador(): String {
+        val config = Configuracio.llegir(this)
+        val navegador = config.navegador ?: return "Navegador: sense horari"
+        val franja = TempsNavegador.franjaAvui(navegador)
+        val estat = TempsNavegador.estat(this, config)
+        val amagat = runCatching {
+            getSystemService(DevicePolicyManager::class.java)
+                .isApplicationHidden(AdministradorDispositiu.component(this), navegador.paquet)
+        }.getOrDefault(false)
+        return getString(
+            R.string.estat_navegador,
+            TempsNavegador.minutsUsatsAvui(this, navegador.paquet)?.toString() ?: "?",
+            franja?.minuts?.toString() ?: "0",
+            if (estat.permes) "permès" else "bloquejat",
+            if (amagat) "amagat" else "visible"
         )
     }
 
