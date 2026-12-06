@@ -73,13 +73,14 @@
             android:orientation="vertical"
             android:padding="10dp" />
 
-        <!-- Enllaços de baix: «Com funciona el meu mòbil» i «Fons de pantalla». -->
+        <!-- Enllaços de baix, un sota l'altre: «Com funciona el meu mòbil» i «Fons de pantalla». -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="14dp"
-            android:orientation="horizontal">
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/enllac_com_funciona"
@@ -92,20 +93,13 @@
                 android:textSize="13sp" />
 
             <TextView
-                style="@style/TextSobreFons"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="4dp"
-                android:text="·"
-                android:textSize="13sp" />
-
-            <TextView
                 android:id="@+id/enllac_fons"
                 style="@style/TextSobreFons"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="?attr/selectableItemBackground"
-                android:padding="6dp"
+                android:paddingHorizontal="6dp"
+                android:paddingBottom="6dp"
                 android:text="@string/enllac_fons"
                 android:textSize="13sp" />
         </LinearLayout>

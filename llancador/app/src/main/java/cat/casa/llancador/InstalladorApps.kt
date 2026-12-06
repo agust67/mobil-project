@@ -30,6 +30,7 @@ object InstalladorApps {
 
     private const val PREFS = "installador_apps"
     private const val REINTENT_MS = 60 * 60 * 1000L
+    private const val REINTENT_XARXA_MS = 2 * 60 * 1000L
     private const val TEMPS_ESPERA_MS = 30_000
 
     @Volatile
@@ -51,17 +52,24 @@ object InstalladorApps {
             try {
                 val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 for (extra in pendents) {
-                    // Si ja ho hem provat amb aquest mateix APK fa menys d'una hora, esperem.
+                    // Si ja ho hem provat amb aquest mateix APK fa poc, esperem: una hora si l'APK
+                    // ha fallat, i només un parell de minuts si va fallar la xarxa (p. ex. la VPN
+                    // encara s'estava connectant).
                     val clau = "intent_${extra.paquet}"
                     val clauSha = "intent_sha_${extra.paquet}"
+                    val clauXarxa = "error_xarxa_${extra.paquet}"
                     val mateixApk = extra.sha256 == prefs.getString(clauSha, null)
-                    if (mateixApk && System.currentTimeMillis() - prefs.getLong(clau, 0L) < REINTENT_MS) continue
+                    val espera = if (prefs.getBoolean(clauXarxa, false)) REINTENT_XARXA_MS else REINTENT_MS
+                    if (mateixApk && System.currentTimeMillis() - prefs.getLong(clau, 0L) < espera) continue
                     prefs.edit().putLong(clau, System.currentTimeMillis()).putString(clauSha, extra.sha256).apply()
                     try {
                         installar(app, extra)
-                        prefs.edit().remove("error_${extra.paquet}").apply()
+                        prefs.edit().remove("error_${extra.paquet}").remove(clauXarxa).apply()
                     } catch (e: Exception) {
-                        prefs.edit().putString("error_${extra.paquet}", e.message ?: e.javaClass.simpleName).apply()
+                        prefs.edit()
+                            .putString("error_${extra.paquet}", e.message ?: e.javaClass.simpleName)
+                            .putBoolean(clauXarxa, e is java.io.IOException)
+                            .apply()
                     }
                 }
             } finally {
