@@ -128,23 +128,6 @@ object TempsNavegador {
         return (resum.totalTimeInForeground / 60_000L).toInt()
     }
 
-    /** Proves: quants esdeveniments d'ús veu el Llançador avui (de totes les apps, i del [paquet]). */
-    fun diagnosi(context: Context, paquet: String): String {
-        if (!comptadorDisponible(context)) return "sense permís"
-        val estadistiques = context.getSystemService(UsageStatsManager::class.java)
-        val iniciDia = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val esdeveniments = estadistiques.queryEvents(iniciDia, System.currentTimeMillis()) ?: return "events null"
-        val event = UsageEvents.Event()
-        var tots = 0
-        var seus = 0
-        while (esdeveniments.hasNextEvent()) {
-            esdeveniments.getNextEvent(event)
-            tots++
-            if (event.packageName == paquet) seus++
-        }
-        return "ev $tots/$seus · resum ${minutsResumAvui(context, paquet) ?: "-"}"
-    }
-
     /** Com està el navegador ara mateix segons la configuració. */
     fun estat(context: Context, config: Configuracio): Estat {
         val navegador = config.navegador ?: return Estat(permes = true, minutsQueden = null, revisarA = null)
