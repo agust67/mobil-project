@@ -38,6 +38,11 @@ object TempsNavegador {
     )
 
     private const val CODI_ALARMA = 4201
+    private const val PREFS = "temps_navegador"
+    private const val CLAU_DIA = "dia"
+    private const val CLAU_PAQUET = "paquet"
+    private const val CLAU_BASE = "base"
+    private const val CLAU_ULTIM = "ultim"
 
     /** Franja d'avui (feiners o cap de setmana), o null si avui no es pot navegar. */
     fun franjaAvui(navegador: Navegador, avui: LocalDate = LocalDate.now()): FranjaNavegador? =
@@ -55,8 +60,38 @@ object TempsNavegador {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    /** Minuts que s'ha fet servir avui l'app [paquet] (null si no es pot saber). */
+    /**
+     * Minuts que s'ha fet servir avui l'app [paquet] (null si no es pot saber).
+     *
+     * Quan s'amaga una app, Android esborra el seu historial d'ús (la tracta com si
+     * s'hagués desinstal·lat). Per això guardem el que portem comptat avui: si el
+     * comptador del sistema torna a començar, ho sumem al que ja teníem i no es
+     * regalen minuts.
+     */
+    @Synchronized
     fun minutsUsatsAvui(context: Context, paquet: String): Int? {
+        val sistema = minutsSistemaAvui(context, paquet) ?: return null
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val avui = LocalDate.now().toString()
+        var base = 0
+        var ultim = 0
+        if (prefs.getString(CLAU_DIA, null) == avui && prefs.getString(CLAU_PAQUET, null) == paquet) {
+            base = prefs.getInt(CLAU_BASE, 0)
+            ultim = prefs.getInt(CLAU_ULTIM, 0)
+        }
+        // El comptador del sistema ha tornat enrere: l'historial s'ha esborrat.
+        if (sistema < ultim) base += ultim
+        prefs.edit()
+            .putString(CLAU_DIA, avui)
+            .putString(CLAU_PAQUET, paquet)
+            .putInt(CLAU_BASE, base)
+            .putInt(CLAU_ULTIM, sistema)
+            .apply()
+        return base + sistema
+    }
+
+    /** Minuts d'ús d'avui segons l'historial del sistema (pot tornar a 0 si s'amaga l'app). */
+    private fun minutsSistemaAvui(context: Context, paquet: String): Int? {
         if (!comptadorDisponible(context)) return null
         val estadistiques = context.getSystemService(UsageStatsManager::class.java)
         val zona = ZoneId.systemDefault()
