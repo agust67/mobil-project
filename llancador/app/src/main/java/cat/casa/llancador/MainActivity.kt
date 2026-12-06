@@ -276,6 +276,9 @@ class MainActivity : AppCompatActivity() {
                     icona.background = null
                     icona.setPadding(0, 0, 0, 0)
                     nom.text = etiqueta
+                    // El navegador porta els minuts en una segona línia.
+                    nom.maxLines = if (etiqueta.contains('\n')) 2 else 1
+                    nom.gravity = android.view.Gravity.CENTER_HORIZONTAL
                 }, { obrirApp(obrir) })
             }
 

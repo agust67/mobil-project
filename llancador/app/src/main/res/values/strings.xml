@@ -60,7 +60,7 @@
     <string name="cf_normes_text">Les normes les decideixen els teus pares i es canvien des de casa. Si vols afegir un contacte o canviar alguna cosa, parla-ho amb ells.</string>
 
     <!-- Navegador amb horari: nom amb els minuts que queden avui. -->
-    <string name="nom_amb_minuts">%1$s · %2$d min</string>
+    <string name="nom_amb_minuts">%1$s\n%2$d min</string>
 
     <!-- Fons de pantalla -->
     <string name="enllac_fons">Fons de pantalla</string>
