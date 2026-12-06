@@ -79,7 +79,35 @@ object TempsNavegador {
         }
         // Si ara mateix està obert, també compta.
         obertDes?.let { total += ara - it }
-        return (total / 60_000L).toInt()
+        // Per si els esdeveniments no arriben, també mirem el resum d'ús del dia i ens quedem el més gran.
+        val resum = minutsResumAvui(context, paquet) ?: 0
+        return maxOf((total / 60_000L).toInt(), resum)
+    }
+
+    /** Minuts d'ús avui segons el resum del sistema (totalTimeInForeground), o null si no n'hi ha. */
+    fun minutsResumAvui(context: Context, paquet: String): Int? {
+        val estadistiques = context.getSystemService(UsageStatsManager::class.java)
+        val iniciDia = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val resum = estadistiques.queryAndAggregateUsageStats(iniciDia, System.currentTimeMillis())[paquet]
+            ?: return null
+        return (resum.totalTimeInForeground / 60_000L).toInt()
+    }
+
+    /** Proves: quants esdeveniments d'ús veu el Llançador avui (de totes les apps, i del [paquet]). */
+    fun diagnosi(context: Context, paquet: String): String {
+        if (!comptadorDisponible(context)) return "sense permís"
+        val estadistiques = context.getSystemService(UsageStatsManager::class.java)
+        val iniciDia = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val esdeveniments = estadistiques.queryEvents(iniciDia, System.currentTimeMillis()) ?: return "events null"
+        val event = UsageEvents.Event()
+        var tots = 0
+        var seus = 0
+        while (esdeveniments.hasNextEvent()) {
+            esdeveniments.getNextEvent(event)
+            tots++
+            if (event.packageName == paquet) seus++
+        }
+        return "ev $tots/$seus · resum ${minutsResumAvui(context, paquet) ?: "-"}"
     }
 
     /** Com està el navegador ara mateix segons la configuració. */

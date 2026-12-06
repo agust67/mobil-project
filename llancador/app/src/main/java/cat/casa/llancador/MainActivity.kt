@@ -449,7 +449,7 @@ class MainActivity : AppCompatActivity() {
             franja?.minuts?.toString() ?: "0",
             if (estat.permes) "permès" else "bloquejat",
             if (amagat) "amagat" else "visible"
-        )
+        ) + " · " + TempsNavegador.diagnosi(this, navegador.paquet)
     }
 
     /** Només per a proves: desfà les normes i deixa de ser Device Owner sense resetejar el mòbil. */
