@@ -187,8 +187,10 @@ object TempsNavegador {
             alarmes.cancel(accio)
             return
         }
-        // Uns segons de marge perquè, en revisar, els minuts ja s'hagin acabat.
-        alarmes.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quan + 15_000L, accio)
+        // Uns segons de marge perquè, en revisar, els minuts ja s'hagin acabat. Una alarma
+        // normal la pot endarrerir Android uns quants minuts; amb una finestra de 30 segons
+        // salta a temps (mentre es navega, el mòbil està despert).
+        alarmes.setWindow(AlarmManager.RTC_WAKEUP, quan + 15_000L, 30_000L, accio)
     }
 }
 
