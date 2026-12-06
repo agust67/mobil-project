@@ -201,6 +201,18 @@ class RevisioNavegador : BroadcastReceiver() {
                 val config = Configuracio.llegir(context)
                 AppsGestionades.aplicar(context, config)
                 TempsNavegador.programarRevisio(context, config)
+                // Amagar l'app no la tanca si està oberta: tornem a l'inici, i com que està
+                // amagada ja no s'hi pot tornar. (Com a Device Owner podem obrir l'inici des
+                // d'aquí, encara que el Llançador no estigui en primer pla.)
+                val navegador = config.navegador
+                if (navegador != null && TempsNavegador.bloquejat(context, config, navegador.paquet)) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(context, MainActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        )
+                    }
+                }
             } finally {
                 resultat.finish()
             }
