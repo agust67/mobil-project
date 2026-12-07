@@ -26,7 +26,10 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
    - Llistes de tasques `todo.mobil_familia` i `todo.mobil_amics`: cada línia és `Nom 600000001`.
      Una línia marcada com a feta vol dir contacte desactivat.
 2. Escriu `/var/www/mobil/configuracio.json` només si ha canviat. Si HA falla o no torna cap contacte, no toca res.
-3. Apps: si `base.json` té `cataleg`, cada entrada té un interruptor a HA `input_boolean.mobil_app_<id>`.
+3. Apps: si `base.json` té `cataleg`, cada entrada té un selector a HA `input_select.mobil_app_<id>`
+   (Apagada / Només de dia / Sempre). Si no n'hi ha (navegador), l'interruptor `input_boolean.mobil_app_<id>`
+   i, per a la nit, el `"nit"` del catàleg. Les apps «només de dia» el mòbil les amaga del tot en mode nit
+   (el Rellotge només en treu la icona, perquè les alarmes continuïn sonant).
    - Entrades `"integrada": true` (rellotge, calculadora, camera): s'afegeixen a `apps`.
    - La resta (`paquet`, `nom`, `nit`, `apk`): van a `apps_extra`. Si l'APK és a `/var/www/mobil/apks/`,
      l'script hi posa l'adreça i el sha256, i el mòbil la instal·la sol.
@@ -64,3 +67,16 @@ jq --slurpfile n /root/cataleg-nou.json \
     | .navegador = {paquet: "com.stoutner.privacybrowser.standard"}' \
    /etc/gestio-mobil/base.json > /tmp/base.json && mv /tmp/base.json /etc/gestio-mobil/base.json
 ```
+
+## Més peces (bloc sense Pixel, 12/2026)
+
+9. **Connexió del mòbil:** el mòbil baixa la configuració cada 15 minuts (també des d'altres apps).
+   nginx ho apunta a `/var/log/mobil/connexions.log` i `vigilar-connexio` (+ `.timer`, cada 2 minuts) passa
+   l'hora a HA (`input_datetime.mobil_darrera_connexio`). HA avisa a l'iPhone si fa massa estona.
+10. **Fons des de HA:** la carpeta `/var/www/mobil/fons` es comparteix per Samba (`fons/samba-fons.conf`,
+    usuari `fons`, només HA). `fons/preparar-fons.py` (+ `.path`/`.service`) prepara cada imatge nova
+    (gira, redueix, HEIC → JPG) i en guarda l'original a `/var/www/mobil/fons-originals`.
+11. **APK per al processador bo:** `base.json` → `"abi"` (`x86_64` a l'emulador, `arm64-v8a` al Pixel).
+    Si F-Droid té un APK per a cada processador (VLC…), `comprovar-actualitzacions` baixa el que toca.
+    Catàleg nou: `cataleg-nou-2.json` (s'afegeix com el primer, per `id`).
+

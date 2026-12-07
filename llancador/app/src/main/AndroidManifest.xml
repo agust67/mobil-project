@@ -111,9 +111,14 @@
             android:name=".ResultatInstallacio"
             android:exported="false" />
 
-        <!-- Revisió del navegador quan s'acaba la franja o els minuts. -->
+        <!-- Revisió quan s'acaba la franja o els minuts del navegador, o canvia el mode nit. -->
         <receiver
             android:name=".RevisioNavegador"
+            android:exported="false" />
+
+        <!-- Cada 15 minuts: baixa la configuració de casa i aplica les normes. -->
+        <receiver
+            android:name=".RevisioPeriodica"
             android:exported="false" />
 
         <!-- Fons de pantalla aprovats que venen de casa. -->

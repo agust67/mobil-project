@@ -63,7 +63,12 @@ data class Configuracio(
     /** Navegador amb horari i límit de temps, o null si no n'hi ha. */
     val navegador: Navegador? = null,
     /** Fons de pantalla aprovats que el nen pot triar (adreces d'imatges del servidor de casa). */
-    val fons: List<String> = emptyList()
+    val fons: List<String> = emptyList(),
+    /**
+     * Apps integrades (de [apps]) que també es poden fer servir de nit, triades des de HA.
+     * Null si el servidor no ho diu (configuració antiga): llavors val el que porta el Llançador.
+     */
+    val appsNit: Set<String>? = null
 ) {
 
     companion object {
@@ -162,7 +167,9 @@ data class Configuracio(
             val fons = arrel.optJSONArray("fons")?.let { textos(it) }
                 ?.filter { it.startsWith("http") } ?: emptyList()
 
-            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra, vpn, navegador, fons)
+            val appsNit = arrel.optJSONArray("apps_nit")?.let { textos(it).toSet() }
+
+            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra, vpn, navegador, fons, appsNit)
         }
 
         /** Una franja del navegador, o null si no n'hi ha o té 0 minuts. */

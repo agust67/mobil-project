@@ -1,0 +1,8 @@
+# Va a /etc/matrix-synapse/conf.d/avisos.yaml (LXC 107).
+# Synapse no deixa enviar avisos a adreces de la xarxa local si no les hi apuntem.
+# ntfy (LXC 109) és a casa: aquí li diem que sí que hi pot enviar els avisos dels missatges.
+# (Les versions noves en diuen «allowlist» i les velles «whitelist»: hi posem tots dos noms.)
+ip_range_allowlist:
+  - 192.168.1.27
+ip_range_whitelist:
+  - 192.168.1.27

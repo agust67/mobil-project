@@ -43,16 +43,23 @@ object ServidorConfig {
 
     /**
      * Baixa la configuració si fa 15 minuts o més de l'últim intent (o sempre, si [forcar]).
-     * [alAcabar] es crida des d'un fil de fons, amb true si la configuració ha canviat.
+     * [alAcabar] es crida sempre, amb true si la configuració ha canviat (des d'un fil de fons
+     * si s'ha baixat; si no tocava baixar-la, des del mateix fil que ha cridat).
      */
     fun actualitzarSiCal(context: Context, forcar: Boolean = false, alAcabar: (Boolean) -> Unit = {}) {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val ara = System.currentTimeMillis()
         val darrerIntent = prefs.getLong(CLAU_DARRER_INTENT, 0L)
-        if (baixant) return
+        if (baixant) {
+            alAcabar(false)
+            return
+        }
         val espera = if (prefs.contains(CLAU_DARRER_ERROR)) REINTENT_MS else CADA_MS
-        if (!forcar && ara - darrerIntent < espera) return
+        if (!forcar && ara - darrerIntent < espera) {
+            alAcabar(false)
+            return
+        }
 
         baixant = true
         prefs.edit().putLong(CLAU_DARRER_INTENT, ara).apply()

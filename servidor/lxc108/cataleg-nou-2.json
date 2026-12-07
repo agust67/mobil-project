@@ -1,0 +1,12 @@
+[
+  {"id": "ntfy", "paquet": "io.heckel.ntfy", "nom": "Avisos", "sempre": true, "casella": false, "nit": true, "apk": "ntfy.apk", "fdroid": true},
+  {"id": "fotos", "paquet": "app.alextran.immich", "nom": "Fotos", "nit": false, "apk": "fotos.apk", "fdroid": true},
+  {"id": "videos", "paquet": "org.videolan.vlc", "nom": "Vídeos", "nit": false, "apk": "videos.apk", "fdroid": true},
+  {"id": "audiollibres", "paquet": "de.ph1b.audiobook", "nom": "Audiollibres", "nit": false, "apk": "audiollibres.apk", "fdroid": true},
+  {"id": "dibuix", "paquet": "dev.linwood.butterfly", "nom": "Dibuix", "nit": false, "apk": "dibuix.apk", "fdroid": true},
+  {"id": "braincup", "paquet": "com.inspiredandroid.braincup", "nom": "Braincup", "nit": false, "apk": "braincup.apk", "fdroid": true},
+  {"id": "temps", "paquet": "org.breezyweather", "nom": "El temps", "nit": false, "apk": "temps.apk", "fdroid": true},
+  {"id": "traductor", "paquet": "dev.davidv.translator", "nom": "Traductor", "nit": false, "apk": "traductor.apk", "fdroid": true},
+  {"id": "mapes", "paquet": "app.organicmaps", "nom": "Mapes", "nit": false, "apk": "mapes.apk", "fdroid": true},
+  {"id": "anki", "paquet": "com.ichi2.anki", "nom": "AnkiDroid", "nit": false, "apk": "anki.apk", "fdroid": true}
+]

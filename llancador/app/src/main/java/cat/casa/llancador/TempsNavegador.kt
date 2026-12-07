@@ -156,8 +156,8 @@ object TempsNavegador {
     }
 
     /**
-     * Si ara es pot navegar, programa una revisió per a quan s'acabi la franja o els minuts,
-     * perquè el navegador s'amagui encara que el nen no torni a l'inici.
+     * Programa una revisió per a quan s'acabi la franja o els minuts del navegador, o comenci
+     * o acabi el mode nit, perquè les apps s'amaguin a l'hora encara que el nen no torni a l'inici.
      */
     fun programarRevisio(context: Context, config: Configuracio) {
         val alarmes = context.getSystemService(AlarmManager::class.java)
@@ -165,7 +165,11 @@ object TempsNavegador {
             context, CODI_ALARMA, Intent(context, RevisioNavegador::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val quan = if (config.navegador != null) estat(context, config).revisarA else null
+        // També a l'hora que comença o acaba el mode nit (apps «només de dia»).
+        val quan = listOfNotNull(
+            if (config.navegador != null) estat(context, config).revisarA else null,
+            Normes.properCanviNit(config)
+        ).minOrNull()
         if (quan == null) {
             alarmes.cancel(accio)
             return
@@ -177,27 +181,13 @@ object TempsNavegador {
     }
 }
 
-/** Quan s'acaba la franja o els minuts: torna a aplicar les apps permeses (i amaga el navegador). */
+/** Quan s'acaba la franja o els minuts, o canvia el mode nit: torna a aplicar les apps permeses. */
 class RevisioNavegador : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val resultat = goAsync()
         Thread {
             try {
-                val config = Configuracio.llegir(context)
-                AppsGestionades.aplicar(context, config)
-                TempsNavegador.programarRevisio(context, config)
-                // Amagar l'app no la tanca si està oberta: tornem a l'inici, i com que està
-                // amagada ja no s'hi pot tornar. (Com a Device Owner podem obrir l'inici des
-                // d'aquí, encara que el Llançador no estigui en primer pla.)
-                val navegador = config.navegador
-                if (navegador != null && TempsNavegador.bloquejat(context, config, navegador.paquet)) {
-                    runCatching {
-                        context.startActivity(
-                            Intent(context, MainActivity::class.java)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                        )
-                    }
-                }
+                Revisions.aplicarTot(context)
             } finally {
                 resultat.finish()
             }

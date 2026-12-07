@@ -45,6 +45,15 @@ object AppsGestionades {
 
     private val IDS_INTEGRATS = listOf("rellotge", "calculadora", "camera")
 
+    /** Si cada app integrada es pot fer servir de nit quan HA encara no ho diu. */
+    private val INTEGRADES_DE_NIT = mapOf("rellotge" to true, "calculadora" to false, "camera" to false)
+
+    /**
+     * El Rellotge no s'amaga mai del sistema de nit (només en treiem la icona de l'inici):
+     * una app amagada no pot fer sonar les alarmes del matí.
+     */
+    private const val MAI_AMAGAR_DE_NIT = "rellotge"
+
     /** Paquet de l'app que obriria aquesta intenció, o null si no n'hi ha cap (o n'hi ha més d'una). */
     private fun paquetQueObre(context: Context, intencio: Intent): String? {
         val info = context.packageManager.resolveActivity(intencio, PackageManager.MATCH_DEFAULT_ONLY)
@@ -93,20 +102,32 @@ object AppsGestionades {
 
     /**
      * Amaga les apps no permeses i torna a mostrar les que ara ho són.
-     * Només fa res si som Device Owner.
+     * Al mode nit també amaga les apps «només de dia» (així no s'obren ni des d'una notificació).
+     * Només fa res si som Device Owner. Torna les apps que s'acaben d'amagar.
      */
-    fun aplicar(context: Context, config: Configuracio) {
-        if (!AdministradorDispositiu.somPropietaris(context)) return
+    fun aplicar(context: Context, config: Configuracio): Set<String> {
+        if (!AdministradorDispositiu.somPropietaris(context)) return emptySet()
         val gestor = context.getSystemService(DevicePolicyManager::class.java)
         val admin = AdministradorDispositiu.component(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val jaAmagades = prefs.getStringSet(CLAU_AMAGADES, emptySet())!!.toMutableSet()
 
         val integrades = paquetsIntegrats(context)
+        val nit = Normes.modeNitActiu(config)
         // El navegador amb horari només és permès dins la seva franja i mentre quedin minuts.
+        // De nit, només les apps permeses de nit (i les que no tenen casella, com Tailscale o ntfy).
         val permeses = imprescindibles(context) +
-            config.appsExtra.map { it.paquet }.filterNot { TempsNavegador.bloquejat(context, config, it) } +
-            config.apps.mapNotNull { integrades[it] }
+            config.appsExtra
+                .filter { !nit || it.deNit || !it.casella }
+                .map { it.paquet }
+                .filterNot { TempsNavegador.bloquejat(context, config, it) } +
+            config.apps
+                .filter { id ->
+                    !nit || id == MAI_AMAGAR_DE_NIT ||
+                        Normes.integradaDeNit(config, id, INTEGRADES_DE_NIT[id] ?: true)
+                }
+                .mapNotNull { integrades[it] }
+        val araAmagades = mutableSetOf<String>()
 
         // Tornem a mostrar les amagades que ara estan permeses.
         for (paquet in jaAmagades.toList()) {
@@ -122,11 +143,13 @@ object AppsGestionades {
             val resultat = runCatching { gestor.setApplicationHidden(admin, paquet, true) }
             if (resultat.getOrDefault(false)) {
                 jaAmagades += paquet
+                araAmagades += paquet
             } else {
                 android.util.Log.w("Llancador", "No s'ha pogut amagar $paquet: ${resultat.exceptionOrNull() ?: "el sistema ho ha refusat"}")
             }
         }
         prefs.edit().putStringSet(CLAU_AMAGADES, jaAmagades).apply()
+        return araAmagades
     }
 
     /** Torna a mostrar totes les apps que havíem amagat (en deixar de gestionar). */

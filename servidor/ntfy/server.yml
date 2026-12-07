@@ -1,0 +1,16 @@
+# ntfy de casa (LXC 109 «avisos», 192.168.1.27). Va a /etc/ntfy/server.yml.
+# Fa d'enllaç perquè el xat (Synapse, LXC 107) avisi el mòbil del Pau sense Google (UnifiedPush).
+# Només s'hi arriba des de casa i, per Tailscale, des del mòbil del Pau (tag:nen → :80).
+base-url: "http://192.168.1.27"
+listen-http: ":80"
+behind-proxy: false
+
+# Missatges guardats 12 hores, per si el mòbil estava sense connexió una estona.
+cache-file: "/var/cache/ntfy/cache.db"
+cache-duration: "12h"
+
+# Sense comptes: els temes d'UnifiedPush són noms aleatoris i el servidor no és a internet.
+auth-default-access: "read-write"
+
+# Sense límits per a la xarxa de casa (Synapse i el subnet router de Tailscale hi són).
+visitor-request-limit-exempt-hosts: "192.168.1.0/24"

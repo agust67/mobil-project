@@ -226,6 +226,8 @@ class MainActivity : AppCompatActivity() {
         mostrarApps()
         mostrarEstat()
         gestionarApps()
+        // Revisió cada 15 minuts encara que el nen estigui en una altra app.
+        Revisions.assegurarPeriodica(this)
     }
 
     /** Baixa la configuració del servidor si cal; si ha canviat, torna a dibuixar l'inici. */
@@ -249,7 +251,7 @@ class MainActivity : AppCompatActivity() {
         // Apps integrades del Llançador (amb la nostra icona)...
         val caselles = mutableListOf<Casella>()
         config.apps.mapNotNull { clau -> apps[clau]?.let { clau to it } }
-            .filter { (_, app) -> !nit || app.deNit }
+            .filter { (clau, app) -> !nit || Normes.integradaDeNit(config, clau, app.deNit) }
             .forEach { (clau, app) ->
                 caselles += Casella(clau, { icona, nom ->
                     icona.setImageResource(app.icona)

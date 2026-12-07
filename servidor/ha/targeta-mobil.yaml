@@ -155,26 +155,48 @@ cards:
   - type: entities
     title: Mòbil · apps
     entities:
-      - entity: input_boolean.mobil_app_rellotge
+      - type: section
+        label: Apagada / Només de dia / Sempre (també en mode nit)
+      - entity: input_select.mobil_app_rellotge
         name: Rellotge
-      - entity: input_boolean.mobil_app_calculadora
+      - entity: input_select.mobil_app_calculadora
         name: Calculadora
-      - entity: input_boolean.mobil_app_camera
+      - entity: input_select.mobil_app_camera
         name: Càmera
-      - entity: input_boolean.mobil_app_musica
+      - entity: input_select.mobil_app_musica
         name: Música
+      - entity: input_select.mobil_app_xat
+        name: Xat
+      - entity: input_select.mobil_app_calendari
+        name: Calendari
+      - entity: input_select.mobil_app_notes
+        name: Notes
+      - entity: input_select.mobil_app_galeria
+        name: Galeria
+      - entity: input_select.mobil_app_fitxers
+        name: Fitxers
+      - entity: input_select.mobil_app_fotos
+        name: Fotos (Immich)
+      - entity: input_select.mobil_app_videos
+        name: Vídeos (VLC)
+      - entity: input_select.mobil_app_audiollibres
+        name: Audiollibres
+      - entity: input_select.mobil_app_dibuix
+        name: Dibuix
+      - entity: input_select.mobil_app_braincup
+        name: Braincup
+      - entity: input_select.mobil_app_temps
+        name: El temps
+      - entity: input_select.mobil_app_traductor
+        name: Traductor
+      - entity: input_select.mobil_app_mapes
+        name: Mapes
+      - entity: input_select.mobil_app_anki
+        name: AnkiDroid
+      - type: section
+        label: Navegador (té el seu propi horari, més avall)
       - entity: input_boolean.mobil_app_navegador
         name: Navegador
-      - entity: input_boolean.mobil_app_xat
-        name: Xat
-      - entity: input_boolean.mobil_app_calendari
-        name: Calendari
-      - entity: input_boolean.mobil_app_notes
-        name: Notes
-      - entity: input_boolean.mobil_app_galeria
-        name: Galeria
-      - entity: input_boolean.mobil_app_fitxers
-        name: Fitxers
   - type: entities
     title: Mòbil · navegador
     entities:
@@ -194,6 +216,17 @@ cards:
         name: Fins a
       - entity: input_number.mobil_navegador_cap_setmana_minuts
         name: Minuts al dia (0 = gens)
+  - type: entities
+    title: Mòbil · connexió amb casa
+    entities:
+      - entity: input_datetime.mobil_darrera_connexio
+        name: Darrera connexió
+      - entity: binary_sensor.mobil_desconnectat_de_casa
+        name: Desconnectat
+      - entity: input_boolean.mobil_avis_desconnexio
+        name: Avisar-me a l'iPhone si es desconnecta
+      - entity: input_number.mobil_avis_desconnexio_minuts
+        name: Avisar si no connecta en
   - type: entities
     title: Mòbil · actualitzacions
     entities:
