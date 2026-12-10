@@ -57,7 +57,8 @@ interruptor_ences() {
 # input_boolean.mobil_app_<id> i, per a la nit, el que digui el catàleg ("nit": true).
 estat_app() {
     local id=$1 nit_cataleg=$2 opcio
-    if opcio=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN"             "$HA/api/states/input_select.mobil_app_$id" | jq -er .state); then
+    if opcio=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
+            "$HA/api/states/input_select.mobil_app_$id" | jq -er .state); then
         case "$opcio" in
             "Apagada") echo apagada; return ;;
             "Només de dia") echo dia; return ;;
