@@ -74,6 +74,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var botoModeNit: Button
     private lateinit var llanterna: Llanterna
 
+    /** Proves: fins quan (en mil·lisegons) el panell de proves està amagat per veure l'inici net. */
+    private var provesAmagadesFins = 0L
+    private val tornarAMostrarProves = Runnable { mostrarEstat() }
+
     /** Icona de la llanterna a la graella (per pintar-la groga quan està encesa). */
     private var iconaLlanterna: ImageView? = null
 
@@ -162,6 +166,13 @@ class MainActivity : AppCompatActivity() {
         llanterna = Llanterna(this) { encesa -> pintarLlanterna(encesa) }
 
         botoTreure.setOnClickListener { deixarDeSerPropietari() }
+        // Proves: amaga el panell de proves un minut, per veure com queda l'inici sense.
+        findViewById<View>(R.id.boto_amagar_proves).setOnClickListener {
+            provesAmagadesFins = System.currentTimeMillis() + AMAGAR_PROVES_MS
+            grupProves.visibility = View.GONE
+            rellotge.removeCallbacks(tornarAMostrarProves)
+            rellotge.postDelayed(tornarAMostrarProves, AMAGAR_PROVES_MS)
+        }
         // Proves: tocar la línia d'estat baixa la configuració del servidor ara mateix.
         textEstat.setOnClickListener {
             Toast.makeText(this, R.string.baixant_config, Toast.LENGTH_SHORT).show()
@@ -440,6 +451,10 @@ class MainActivity : AppCompatActivity() {
             grupProves.visibility = View.GONE
             return
         }
+        if (System.currentTimeMillis() < provesAmagadesFins) {
+            grupProves.visibility = View.GONE
+            return
+        }
         grupProves.visibility = View.VISIBLE
         val somPropietaris = AdministradorDispositiu.somPropietaris(this)
         textEstat.text = getString(
@@ -498,6 +513,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         val ROLS = listOf(RoleManager.ROLE_CALL_SCREENING, RoleManager.ROLE_CALL_REDIRECTION)
         const val CLAU_TILE_112 = "tile_112_afegit"
+        const val AMAGAR_PROVES_MS = 60_000L
 
         /** Barra de baix si HA encara no n'envia cap: Telèfon, Xat, Càmera i Llanterna. */
         val BARRA_PER_DEFECTE = listOf("telefon", "chat.fluffy.fluffychat", "camera", "llanterna")
