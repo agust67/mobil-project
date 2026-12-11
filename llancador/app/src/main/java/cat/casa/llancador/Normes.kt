@@ -2,7 +2,9 @@ package cat.casa.llancador
 
 import android.content.Context
 import android.telephony.PhoneNumberUtils
+import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 
 /**
  * Normes de qui pot trucar i quan. Les fan servir la pantalla d'inici,
@@ -28,6 +30,29 @@ object Normes {
         } else {
             ara >= nit.inici || ara < nit.fi
         }
+    }
+
+    /** Apps integrades que sempre es poden fer servir, també de nit. */
+    private val INTEGRADES_SEMPRE = setOf("telefon", "llanterna")
+
+    /**
+     * Cert si l'app integrada [clau] es pot fer servir de nit. Ho diu HA (apps_nit); si el
+     * servidor encara no ho envia, val [perDefecte] (el que porta el Llançador).
+     */
+    fun integradaDeNit(config: Configuracio, clau: String, perDefecte: Boolean): Boolean =
+        clau in INTEGRADES_SEMPRE || config.appsNit?.contains(clau) ?: perDefecte
+
+    /**
+     * Quan comença o acaba el proper mode nit (en mil·lisegons), per amagar o tornar a
+     * mostrar les apps «només de dia» a l'hora, encara que el nen no torni a l'inici.
+     */
+    fun properCanviNit(config: Configuracio, ara: LocalDateTime = LocalDateTime.now()): Long? {
+        val nit = config.modeNit ?: return null
+        val zona = ZoneId.systemDefault()
+        return listOf(nit.inici, nit.fi).map { hora ->
+            val avui = ara.toLocalDate().atTime(hora)
+            if (avui.isAfter(ara)) avui else avui.plusDays(1)
+        }.minOrNull()?.atZone(zona)?.toInstant()?.toEpochMilli()
     }
 
     /** Contactes amb qui es pot parlar ara (al mode nit, només els grups permesos). */

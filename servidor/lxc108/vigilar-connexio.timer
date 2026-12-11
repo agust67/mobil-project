@@ -1,0 +1,9 @@
+[Unit]
+Description=Diu a HA quan ha connectat el mòbil (cada 2 minuts)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target

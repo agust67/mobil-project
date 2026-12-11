@@ -1,0 +1,20 @@
+#!/bin/bash
+# Diu a HA quan ha connectat el mòbil per última vegada (input_datetime.mobil_darrera_connexio).
+# El mòbil baixa /configuracio.json cada 15 minuts; nginx ho apunta a /var/log/mobil/connexions.log,
+# i aquí només en mirem la data de l'última modificació. HA avisa a l'iPhone si fa massa estona.
+set -euo pipefail
+shopt -s inherit_errexit
+. /etc/gestio-mobil/ha.env
+HA=http://192.168.1.15:8123
+REGISTRE=/var/log/mobil/connexions.log
+DESAT=/var/lib/gestio-mobil/darrera-connexio
+
+[ -s "$REGISTRE" ] || exit 0
+quan=$(stat -c %Y "$REGISTRE")
+[ "$(cat "$DESAT" 2>/dev/null)" != "$quan" ] || exit 0
+
+jq -nc --argjson t "$quan" '{entity_id: "input_datetime.mobil_darrera_connexio", timestamp: $t}' |
+curl -sf --max-time 10 -X POST -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" \
+    -d @- "$HA/api/services/input_datetime/set_datetime" >/dev/null
+mkdir -p "$(dirname "$DESAT")"
+echo "$quan" > "$DESAT"

@@ -2,8 +2,9 @@
 # Genera /var/www/mobil/configuracio.json a partir de:
 #   - /etc/gestio-mobil/base.json (apps i grups permesos de nit)
 #   - HA: horari del mode nit (input_datetime), contactes (llistes todo)
-#     i apps permeses (interruptors input_boolean.mobil_app_<id> del catàleg de base.json;
-#     les marcades "sempre": true, com Tailscale, hi són sempre).
+#     i apps permeses: selector input_select.mobil_app_<id> (Apagada / Només de dia / Sempre)
+#     o, si no n'hi ha, interruptor input_boolean.mobil_app_<id>; les marcades "sempre": true,
+#     com Tailscale o ntfy, hi són sempre, també de nit).
 #   - HA: navegador amb horari (si base.json té "navegador"): franja i minuts
 #     de feiners i de cap de setmana (input_datetime / input_number mobil_navegador_*).
 #   - Fons de pantalla aprovats: les imatges .jpg/.png de /var/www/mobil/fons.
@@ -50,20 +51,51 @@ interruptor_ences() {
     [ "$estat" = "on" ]
 }
 
-# Apps del catàleg (base.json → "cataleg") que tenen l'interruptor encès a HA.
-# Torna {"apps": [ids integrades], "apps_extra": [apps per paquet]}.
+# Com està cada app del catàleg a HA: escriu «apagada», «dia» (només de dia) o «sempre».
+# Primer mira el selector input_select.mobil_app_<id> («Apagada» / «Només de dia» / «Sempre»).
+# Si no n'hi ha (p. ex. el navegador, o HA encara sense el paquet nou), fa servir l'interruptor
+# input_boolean.mobil_app_<id> i, per a la nit, el que digui el catàleg ("nit": true).
+estat_app() {
+    local id=$1 nit_cataleg=$2 opcio
+    if opcio=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
+            "$HA/api/states/input_select.mobil_app_$id" | jq -er .state); then
+        case "$opcio" in
+            "Apagada") echo apagada; return ;;
+            "Només de dia") echo dia; return ;;
+            "Sempre") echo sempre; return ;;
+        esac
+        # Valor estrany (p. ex. «unavailable»): continuem amb l'interruptor.
+    fi
+    if interruptor_ences "input_boolean.mobil_app_$id"; then
+        if [ "$nit_cataleg" = "true" ]; then echo sempre; else echo dia; fi
+    else
+        echo apagada
+    fi
+}
+
+# Apps del catàleg (base.json → "cataleg") permeses a HA.
+# Torna {"apps": [ids integrades], "apps_nit": [ids integrades permeses de nit],
+#        "apps_extra": [apps per paquet, amb "nit"]}.
 llegir_apps() {
-    local integrades="[]" extres="[]" entrada id fitxer suma
+    local integrades="[]" integrades_nit="[]" extres="[]" entrada id fitxer suma estat nit
     while read -r entrada; do
         [ -n "$entrada" ] || continue
         id=$(jq -r .id <<<"$entrada")
-        # Les apps marcades "sempre" (p. ex. Tailscale) no depenen de cap interruptor.
-        if [ "$(jq -r '.sempre // false' <<<"$entrada")" != "true" ]; then
-            interruptor_ences "input_boolean.mobil_app_$id" || continue
+        # Les apps marcades "sempre" (p. ex. Tailscale, ntfy) no depenen de HA i funcionen també de nit.
+        if [ "$(jq -r '.sempre // false' <<<"$entrada")" = "true" ]; then
+            estat=sempre
+        else
+            estat=$(estat_app "$id" "$(jq -r '.nit // false' <<<"$entrada")")
         fi
+        [ "$estat" != "apagada" ] || continue
+        if [ "$estat" = "sempre" ]; then nit=true; else nit=false; fi
         if [ "$(jq -r '.integrada // false' <<<"$entrada")" = "true" ]; then
             integrades=$(jq -c --arg id "$id" '. + [$id]' <<<"$integrades")
+            if [ "$nit" = "true" ]; then
+                integrades_nit=$(jq -c --arg id "$id" '. + [$id]' <<<"$integrades_nit")
+            fi
         else
+            entrada=$(jq -c --argjson n "$nit" '.nit = $n' <<<"$entrada")
             fitxer=$(jq -r '.apk // empty' <<<"$entrada")
             if [ -n "$fitxer" ] && [ -f "$APKS/$fitxer" ]; then
                 suma=$(sha256sum "$APKS/$fitxer" | cut -d' ' -f1)
@@ -71,10 +103,11 @@ llegir_apps() {
             else
                 entrada=$(jq -c 'del(.apk)' <<<"$entrada")
             fi
-            extres=$(jq -c --argjson e "$entrada" '. + [$e | del(.id, .sempre)]' <<<"$extres")
+            extres=$(jq -c --argjson e "$entrada" '. + [$e | del(.id, .sempre, .fdroid, .github, .patro)]' <<<"$extres")
         fi
     done < <(jq -c '.cataleg[]?' "$BASE")
-    jq -nc --argjson a "$integrades" --argjson x "$extres" '{apps: $a, apps_extra: $x}'
+    jq -nc --argjson a "$integrades" --argjson an "$integrades_nit" --argjson x "$extres" \
+        '{apps: $a, apps_nit: $an, apps_extra: $x}'
 }
 
 # Número sencer d'un input_number de HA (p. ex. minuts). Si falla o és estrany, s'atura.
@@ -133,11 +166,13 @@ fons=$(llegir_fons)
 
 nou=$(mktemp /var/www/mobil/.nou.XXXXXX)
 trap 'rm -f "$nou"' EXIT
-# Si base.json té catàleg, les apps són les fixes (telèfon, llanterna) + les enceses a HA.
+# Si base.json té catàleg, les apps són les fixes (telèfon, llanterna) + les permeses a HA.
+# apps_nit: les fixes (sempre) + les integrades que HA permet de nit.
 jq --arg i "$inici" --arg f "$final" --argjson c "$contactes" --argjson a "$apps" \
     --argjson n "$navegador" --argjson fons "$fons" \
     '.mode_nit.inici = $i | .mode_nit.fi = $f | .contactes = $c
-     | if has("cataleg") then (.apps = (.apps + $a.apps) | .apps_extra = $a.apps_extra | del(.cataleg)) else . end
+     | if has("cataleg") then (.apps_nit = (.apps + $a.apps_nit) | .apps = (.apps + $a.apps)
+                               | .apps_extra = $a.apps_extra | del(.cataleg)) else . end
      | if $n == null then del(.navegador) else .navegador = $n end
      | .fons = $fons' \
     "$BASE" > "$nou"

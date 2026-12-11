@@ -36,13 +36,33 @@ avisar() {
         -d @- "$HA/api/services/${NOTIFICA/.//}" >/dev/null || echo "No s'ha pogut avisar a HA" >&2
 }
 
-# Darrera versió d'una app: escriu «codi nom adreça» (codi = versionCode o etiqueta de GitHub).
+# Darrera versió d'una app: escriu «codi nom adreça [adreça…]» (codi = versionCode o etiqueta
+# de GitHub). Algunes apps de F-Droid (VLC…) tenen un APK per a cada tipus de processador amb
+# el mateix nom de versió: llavors s'escriuen totes les adreces i més avall es tria la bona.
 darrera_fdroid() {
-    local paquet=$1 dades codi nom
+    local paquet=$1 dades codi nom adreces
     dades=$(curl -sf --max-time 30 "https://f-droid.org/api/v1/packages/$paquet")
     codi=$(jq -er .suggestedVersionCode <<<"$dades")
     nom=$(jq -r --argjson c "$codi" '[.packages[] | select(.versionCode == $c) | .versionName][0] // $c' <<<"$dades")
-    echo "$codi $nom https://f-droid.org/repo/${paquet}_${codi}.apk"
+    adreces=$(jq -r --arg n "$nom" --argjson c "$codi" --arg p "$paquet" \
+        '[.packages[] | select(.versionName == $n) | .versionCode] | sort | reverse
+         | map("https://f-droid.org/repo/\($p)_\(.).apk") | join(" ")' <<<"$dades")
+    [ -n "$adreces" ] || adreces="https://f-droid.org/repo/${paquet}_${codi}.apk"
+    echo "$codi $nom $adreces"
+}
+
+# Cert si l'APK serveix per al processador del mòbil (base.json → "abi", p. ex. «arm64-v8a» al
+# Pixel o «x86_64» a l'emulador). Un APK sense llibreries natives serveix per a tots.
+apk_compatible() {
+    local fitxer=$1 abi
+    abi=$(jq -r '.abi // empty' "$BASE")
+    [ -n "$abi" ] || return 0
+    python3 - "$fitxer" "$abi" <<'PY'
+import sys, zipfile
+noms = zipfile.ZipFile(sys.argv[1]).namelist()
+abis = {n.split("/")[1] for n in noms if n.startswith("lib/") and n.count("/") >= 2}
+sys.exit(0 if not abis or sys.argv[2] in abis else 1)
+PY
 }
 
 darrera_github() {
@@ -51,6 +71,19 @@ darrera_github() {
     etiqueta=$(jq -er .tag_name <<<"$dades")
     adreca=$(jq -er --arg p "$patro" '[.assets[] | select(.name | test($p)) | .browser_download_url][0]' <<<"$dades")
     echo "$etiqueta $etiqueta $adreca"
+}
+
+# Baixa el primer APK de la llista que sigui bo per al mòbil a $1. Cert si n'ha baixat un.
+baixar_apk() {
+    local desti=$1 adreca
+    shift
+    for adreca in "$@"; do
+        if curl -sfL --max-time 600 -o "$desti" "$adreca" && [ "$(head -c 2 "$desti")" = "PK" ] &&
+            apk_compatible "$desti"; then
+            return 0
+        fi
+    done
+    return 1
 }
 
 noves=()
@@ -67,7 +100,7 @@ while read -r entrada; do
     else
         continue
     fi
-    read -r codi versio adreca <<<"$linia"
+    read -r codi versio adreces <<<"$linia"
     actual=$(jq -r --arg p "$paquet" '.[$p].codi // empty' "$VERSIONS")
     if [ -z "$actual" ] && [ -f "$APKS/$fitxer" ]; then
         # Primera vegada: considerem que l'APK que hi ha és el darrer i només ho anotem.
@@ -79,7 +112,8 @@ while read -r entrada; do
 
     if [ "$automatiques" = true ]; then
         temporal=$(mktemp "$APKS/.baixant.XXXXXX")
-        if curl -sfL --max-time 600 -o "$temporal" "$adreca" && [ "$(head -c 2 "$temporal")" = "PK" ]; then
+        # shellcheck disable=SC2086 # $adreces és una llista d'adreces separades per espais
+        if baixar_apk "$temporal" $adreces; then
             [ -f "$APKS/$fitxer" ] && cp -p "$APKS/$fitxer" "$APKS/$fitxer.bak"
             chmod 644 "$temporal"
             mv "$temporal" "$APKS/$fitxer"

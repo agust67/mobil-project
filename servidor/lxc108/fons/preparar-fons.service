@@ -1,0 +1,6 @@
+[Unit]
+Description=Prepara els fons de pantalla nous (gira, redueix, HEIC → JPG)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/preparar-fons.py /var/www/mobil/fons

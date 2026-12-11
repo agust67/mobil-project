@@ -1,0 +1,9 @@
+[Unit]
+Description=Prepara els fons de pantalla nous que arriben des de HA
+
+[Path]
+PathChanged=/var/www/mobil/fons
+Unit=preparar-fons.service
+
+[Install]
+WantedBy=multi-user.target
