@@ -47,7 +47,7 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
    `adb shell appops set cat.casa.llancador GET_USAGE_STATS allow`.
    El paquet és `com.stoutner.privacybrowser.standard` (Privacy Browser) a l'emulador i `app.vanadium.browser` al Pixel (GrapheneOS).
 6. **Fons de pantalla:** cada imatge `.jpg`/`.png` de `/var/www/mobil/fons` surt a la llista `fons`;
-   el nen en tria una des de «Fons de pantalla» (o mantenint premut l'inici).
+   el nen en tria una des de l'app «Fons» de l'inici, per a l'inici o per a la pantalla bloquejada.
 7. **Actualitzacions:** `comprovar-actualitzacions` mira cada dia les entrades del catàleg amb
    `"fdroid": true` (o `"github": "propietari/repo"` + `"patro"`) i avisa a l'iPhone si n'hi ha de noves.
    Amb `input_boolean.mobil_actualitzacions_automatiques` encès, també baixa l'APK nou (i baixa el primer,
@@ -79,4 +79,7 @@ jq --slurpfile n /root/cataleg-nou.json \
 11. **APK per al processador bo:** `base.json` → `"abi"` (`x86_64` a l'emulador, `arm64-v8a` al Pixel).
     Si F-Droid té un APK per a cada processador (VLC…), `comprovar-actualitzacions` baixa el que toca.
     Catàleg nou: `cataleg-nou-2.json` (s'afegeix com el primer, per `id`).
-
+12. **Barra de baix de l'inici:** a HA, `input_select.mobil_barra_1` … `_4` (nom de l'app o «Cap»).
+    L'script hi posa `"barra": [...]` amb la clau de cada app (Telèfon → `telefon`, Com funciona →
+    `com_funciona`, Fons → `fons`; la resta pel `nom` del catàleg: integrades per `id`, altres pel
+    `paquet`). Si totes són «Cap», no hi posa `barra` i el mòbil fa servir Telèfon, Xat, Càmera i Llanterna.

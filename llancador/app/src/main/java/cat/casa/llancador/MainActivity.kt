@@ -31,12 +31,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 /**
- * Pantalla d'inici del mòbil.
+ * Pantalla d'inici del mòbil, tipus iPhone.
  *
- * Fons de pantalla triat pel nen (o el fons de color, si encara no n'ha triat cap),
- * hora i data a dalt, i a baix les apps permeses per la configuració (en files de
- * quatre, sobre un panell de vidre) i els enllaços a «Com funciona el meu mòbil» i
- * «Fons de pantalla». Mantenir premut l'inici també obre «Fons de pantalla».
+ * Fons de pantalla triat pel nen (o el fons de color, si encara no n'ha triat cap).
+ * Sense rellotge gran: l'hora ja surt a la barra de dalt i a la pantalla de bloqueig.
+ * Les apps permeses surten en graella de quatre columnes directament sobre el fons,
+ * i a baix hi ha una barra fixa amb les 4 apps triades des de casa (HA), sense nom,
+ * com el Dock de l'iPhone. «Com funciona» i «Fons» són dues apps més.
  * Al mode nit només queden les apps de nit. El 112 és al panell de dalt (Tile112).
  *
  * Com a Device Owner, en mostrar-se aplica les normes del mòbil i, si cal,
@@ -65,6 +66,7 @@ class MainActivity : AppCompatActivity() {
     )
 
     private lateinit var graellaApps: LinearLayout
+    private lateinit var barraApps: LinearLayout
     private lateinit var textModeNit: TextView
     private lateinit var textEstat: TextView
     private lateinit var grupProves: View
@@ -94,6 +96,18 @@ class MainActivity : AppCompatActivity() {
             },
             "camera" to App(R.string.app_camera, R.drawable.ic_camera, R.drawable.fons_icona_camera, false) {
                 obrirApp(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+            }
+        )
+    }
+
+    /** Apps pròpies del Llançador que surten sempre, també de nit, al final de la graella. */
+    private val appsSempre: Map<String, App> by lazy {
+        mapOf(
+            "com_funciona" to App(R.string.app_com_funciona, R.drawable.ic_ajuda, R.drawable.fons_icona_ajuda, true) {
+                startActivity(Intent(this, ComFuncionaActivity::class.java))
+            },
+            "fons" to App(R.string.app_fons, R.drawable.ic_fons, R.drawable.fons_icona_fons, true) {
+                obrirFons()
             }
         )
     }
@@ -138,6 +152,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         graellaApps = findViewById(R.id.graella_apps)
+        barraApps = findViewById(R.id.barra_apps)
         textModeNit = findViewById(R.id.text_mode_nit)
         textEstat = findViewById(R.id.text_estat)
         grupProves = findViewById(R.id.grup_proves)
@@ -146,14 +161,6 @@ class MainActivity : AppCompatActivity() {
 
         llanterna = Llanterna(this) { encesa -> pintarLlanterna(encesa) }
 
-        findViewById<View>(R.id.enllac_com_funciona).setOnClickListener {
-            startActivity(Intent(this, ComFuncionaActivity::class.java))
-        }
-        findViewById<View>(R.id.enllac_fons).setOnClickListener { obrirFons() }
-        findViewById<View>(R.id.main).setOnLongClickListener {
-            obrirFons()
-            true
-        }
         botoTreure.setOnClickListener { deixarDeSerPropietari() }
         // Proves: tocar la línia d'estat baixa la configuració del servidor ara mateix.
         textEstat.setOnClickListener {
@@ -184,7 +191,7 @@ class MainActivity : AppCompatActivity() {
         animarEntrada()
     }
 
-    /** Les apps pugen suaument cada vegada que es torna a l'inici. */
+    /** Les apps de la graella pugen suaument cada vegada que es torna a l'inici (la barra de baix no es mou). */
     private fun animarEntrada() {
         val desplacament = 24 * resources.displayMetrics.density
         graellaApps.alpha = 0f
@@ -241,7 +248,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Dibuixa les apps permeses en files de quatre. Al mode nit, només les de nit. */
+    /**
+     * Dibuixa les apps permeses: les de la barra de baix (triades des de HA) i la resta en
+     * files de quatre a la graella. Al mode nit, només les de nit.
+     */
     private fun mostrarApps() {
         val config = Configuracio.llegir(this)
         val nit = Normes.modeNitActiu(config)
@@ -250,15 +260,16 @@ class MainActivity : AppCompatActivity() {
 
         // Apps integrades del Llançador (amb la nostra icona)...
         val caselles = mutableListOf<Casella>()
+        fun integrada(clau: String, app: App) {
+            caselles += Casella(clau, { icona, nom ->
+                icona.setImageResource(app.icona)
+                icona.setBackgroundResource(app.fons)
+                nom.setText(app.etiqueta)
+            }, app.obrir)
+        }
         config.apps.mapNotNull { clau -> apps[clau]?.let { clau to it } }
             .filter { (clau, app) -> !nit || Normes.integradaDeNit(config, clau, app.deNit) }
-            .forEach { (clau, app) ->
-                caselles += Casella(clau, { icona, nom ->
-                    icona.setImageResource(app.icona)
-                    icona.setBackgroundResource(app.fons)
-                    nom.setText(app.etiqueta)
-                }, app.obrir)
-            }
+            .forEach { (clau, app) -> integrada(clau, app) }
         // ...i les altres apps permeses des de casa (amb la seva pròpia icona), si ja hi són.
         // El navegador amb horari: fora de la franja o sense minuts no surt; dins, diu quants en queden.
         val navegador = config.navegador
@@ -283,27 +294,49 @@ class MainActivity : AppCompatActivity() {
                     nom.gravity = android.view.Gravity.CENTER_HORIZONTAL
                 }, { obrirApp(obrir) })
             }
+        // ...i al final, «Com funciona» i «Fons», que hi són sempre.
+        appsSempre.forEach { (clau, app) -> integrada(clau, app) }
+
+        // Barra de baix: les apps triades des de HA, en el mateix ordre, si ara es poden fer servir.
+        val barra = (config.barra ?: BARRA_PER_DEFECTE)
+            .mapNotNull { clau -> caselles.firstOrNull { it.clau == clau } }
+            .distinct()
+            .take(4)
+
+        iconaLlanterna = null
+        barraApps.removeAllViews()
+        barraApps.visibility = if (barra.isEmpty()) View.GONE else View.VISIBLE
+        // Si n'hi ha menys de 4, es reparteixen tota l'amplada (com a l'iPhone).
+        barraApps.weightSum = barra.size.coerceAtLeast(1).toFloat()
+        barra.forEach { casella -> afegirCasella(casella, barraApps, ambNom = false) }
 
         graellaApps.removeAllViews()
-        iconaLlanterna = null
-        val inflador = LayoutInflater.from(this)
-        caselles.chunked(4).forEach { grup ->
+        caselles.filter { it !in barra }.chunked(4).forEach { grup ->
             val fila = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 weightSum = 4f
             }
-            for (casella in grup) {
-                val vista = inflador.inflate(R.layout.element_app, fila, false)
-                val icona = vista.findViewById<ImageView>(R.id.icona_app)
-                casella.pintar(icona, vista.findViewById(R.id.nom_app))
-                vista.setOnClickListener { casella.obrir() }
-                vista.setOnTouchListener(::encongir)
-                if (casella.clau == "llanterna") iconaLlanterna = icona
-                fila.addView(vista, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            }
+            grup.forEach { casella -> afegirCasella(casella, fila, ambNom = true) }
             graellaApps.addView(fila)
         }
         pintarLlanterna(llanterna.encesa)
+    }
+
+    /** Afegeix una app (icona i, a la graella, el nom) a una fila de la graella o a la barra de baix. */
+    private fun afegirCasella(casella: Casella, fila: LinearLayout, ambNom: Boolean) {
+        val vista = LayoutInflater.from(this).inflate(R.layout.element_app, fila, false)
+        val icona = vista.findViewById<ImageView>(R.id.icona_app)
+        val nom = vista.findViewById<TextView>(R.id.nom_app)
+        casella.pintar(icona, nom)
+        if (!ambNom) {
+            // A la barra no hi ha nom, però el lector de pantalla l'ha de poder dir.
+            vista.contentDescription = nom.text
+            nom.visibility = View.GONE
+        }
+        vista.setOnClickListener { casella.obrir() }
+        vista.setOnTouchListener(::encongir)
+        if (casella.clau == "llanterna") iconaLlanterna = icona
+        fila.addView(vista, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     }
 
     /**
@@ -465,5 +498,8 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         val ROLS = listOf(RoleManager.ROLE_CALL_SCREENING, RoleManager.ROLE_CALL_REDIRECTION)
         const val CLAU_TILE_112 = "tile_112_afegit"
+
+        /** Barra de baix si HA encara no n'envia cap: Telèfon, Xat, Càmera i Llanterna. */
+        val BARRA_PER_DEFECTE = listOf("telefon", "chat.fluffy.fluffychat", "camera", "llanterna")
     }
 }

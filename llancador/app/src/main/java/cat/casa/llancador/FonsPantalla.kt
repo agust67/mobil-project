@@ -68,15 +68,19 @@ object FonsPantalla {
         return BitmapFactory.decodeFile(fitxer.path, BitmapFactory.Options().apply { inSampleSize = escala })
     }
 
-    /** Posa la imatge com a fons de la pantalla d'inici i de la pantalla de bloqueig. */
-    fun posar(context: Context, fitxer: File): Boolean {
+    /**
+     * Posa la imatge com a fons de la pantalla d'inici o, si [bloqueig] és cert, de la pantalla
+     * bloquejada. Així cada una pot tenir un fons diferent, com a l'iPhone.
+     * (Si la pantalla bloquejada encara feia servir el mateix fons que l'inici, en canviar el de
+     * l'inici Android li deixa l'anterior.)
+     */
+    fun posar(context: Context, fitxer: File, bloqueig: Boolean = false): Boolean {
         val gestor = WallpaperManager.getInstance(context)
+        val on = if (bloqueig) WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM
         val ok = runCatching {
-            fitxer.inputStream().use {
-                gestor.setStream(it, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
-            }
+            fitxer.inputStream().use { gestor.setStream(it, null, true, on) }
         }.isSuccess
-        if (ok) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (ok && !bloqueig) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(CLAU_TRIAT, fitxer.name).apply()
         return ok
     }

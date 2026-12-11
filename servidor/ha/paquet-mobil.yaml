@@ -213,6 +213,121 @@ input_select:
       - Apagada
       - Només de dia
       - Sempre
+  # Barra fixa de baix de l'inici (com el Dock de l'iPhone): 4 apps, d'esquerra a dreta.
+  # «Cap» = forat buit. Si totes són «Cap», el mòbil posa Telèfon, Xat, Càmera i Llanterna.
+  # Una app de la barra només hi surt si està permesa (i, de nit, si és «Sempre»).
+  mobil_barra_1:
+    name: Mòbil · barra de baix 1
+    icon: mdi:dock-bottom
+    options:
+      - Cap
+      - Telèfon
+      - Xat
+      - Càmera
+      - Llanterna
+      - Rellotge
+      - Calculadora
+      - Música
+      - Navegador
+      - Calendari
+      - Notes
+      - Galeria
+      - Fitxers
+      - Fotos
+      - Vídeos
+      - Audiollibres
+      - Dibuix
+      - Braincup
+      - El temps
+      - Traductor
+      - Mapes
+      - AnkiDroid
+      - Com funciona
+      - Fons
+  mobil_barra_2:
+    name: Mòbil · barra de baix 2
+    icon: mdi:dock-bottom
+    options:
+      - Cap
+      - Telèfon
+      - Xat
+      - Càmera
+      - Llanterna
+      - Rellotge
+      - Calculadora
+      - Música
+      - Navegador
+      - Calendari
+      - Notes
+      - Galeria
+      - Fitxers
+      - Fotos
+      - Vídeos
+      - Audiollibres
+      - Dibuix
+      - Braincup
+      - El temps
+      - Traductor
+      - Mapes
+      - AnkiDroid
+      - Com funciona
+      - Fons
+  mobil_barra_3:
+    name: Mòbil · barra de baix 3
+    icon: mdi:dock-bottom
+    options:
+      - Cap
+      - Telèfon
+      - Xat
+      - Càmera
+      - Llanterna
+      - Rellotge
+      - Calculadora
+      - Música
+      - Navegador
+      - Calendari
+      - Notes
+      - Galeria
+      - Fitxers
+      - Fotos
+      - Vídeos
+      - Audiollibres
+      - Dibuix
+      - Braincup
+      - El temps
+      - Traductor
+      - Mapes
+      - AnkiDroid
+      - Com funciona
+      - Fons
+  mobil_barra_4:
+    name: Mòbil · barra de baix 4
+    icon: mdi:dock-bottom
+    options:
+      - Cap
+      - Telèfon
+      - Xat
+      - Càmera
+      - Llanterna
+      - Rellotge
+      - Calculadora
+      - Música
+      - Navegador
+      - Calendari
+      - Notes
+      - Galeria
+      - Fitxers
+      - Fotos
+      - Vídeos
+      - Audiollibres
+      - Dibuix
+      - Braincup
+      - El temps
+      - Traductor
+      - Mapes
+      - AnkiDroid
+      - Com funciona
+      - Fons
 
 script:
   # Fer-lo servir UNA vegada, en instal·lar els selectors: hi posa el que deien els interruptors

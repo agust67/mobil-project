@@ -43,7 +43,7 @@
     <string name="sense_permis_trucar">No es pot trucar: falta el permís de trucades.</string>
 
     <!-- Com funciona el meu mòbil -->
-    <string name="enllac_com_funciona">Mòbil gestionat per la família · Com funciona</string>
+    <string name="app_com_funciona">Com funciona</string>
     <string name="titol_com_funciona">Com funciona el meu mòbil</string>
     <string name="cf_introduccio">Aquest mòbil té unes normes que han posat els teus pares. Aquí les tens totes, perquè sàpigues com funciona.</string>
     <string name="cf_trucades_titol">Trucades</string>
@@ -63,9 +63,11 @@
     <string name="nom_amb_minuts">%1$s\n%2$d min</string>
 
     <!-- Fons de pantalla -->
-    <string name="enllac_fons">Fons de pantalla</string>
+    <string name="app_fons">Fons</string>
     <string name="fons_titol">Fons de pantalla</string>
-    <string name="fons_cap_text">Tria el fons de l\'inici i de la pantalla de bloqueig. Si en vols un altre, demana\'l a casa.</string>
+    <string name="fons_cap_text">Tria on el vols posar i després toca un fons. Si en vols un altre, demana\'l a casa.</string>
+    <string name="fons_per_inici">Inici</string>
+    <string name="fons_per_bloqueig">Pantalla bloquejada</string>
     <string name="fons_cap">Encara no hi ha cap fons aprovat.</string>
     <string name="fons_baixant">Baixant els fons…</string>
     <string name="fons_error">No s\'han pogut baixar els fons. Torna-ho a provar d\'aquí a una estona.</string>

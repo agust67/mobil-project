@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla d'inici: fons de pantalla, hora i data, apps permeses, «Com funciona» i «Fons de pantalla».
+<!-- Pantalla d'inici, tipus iPhone: sense rellotge gran (l'hora ja és a la barra de dalt i a la
+     pantalla de bloqueig). Les apps en graella directament sobre el fons, sense requadres, i a baix
+     una barra fixa amb les 4 apps triades des de casa (HA).
      El fons de color (fons_proves) només surt fins que el nen tria un fons aprovat. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -13,34 +15,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="24dp"
-        android:paddingBottom="12dp">
-
-        <TextClock
-            android:id="@+id/hora"
-            style="@style/TextSobreFons"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="32dp"
-            android:fontFamily="sans-serif-thin"
-            android:format12Hour="HH:mm"
-            android:format24Hour="HH:mm"
-            android:letterSpacing="0.02"
-            android:textSize="92sp" />
-
-        <TextClock
-            android:id="@+id/data"
-            style="@style/TextSobreFons"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:format12Hour="EEEE d MMMM"
-            android:format24Hour="EEEE d MMMM"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.04"
-            android:textSize="18sp" />
+        android:paddingHorizontal="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="10dp">
 
         <!-- Només surt al mode nit. -->
         <TextView
@@ -49,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/fons_avis_nit"
             android:paddingHorizontal="16dp"
             android:paddingVertical="6dp"
@@ -58,57 +35,43 @@
             tools:text="Mode nit fins a les 07:00"
             tools:visibility="visible" />
 
-        <!-- Espai buit perquè les apps quedin a baix, a l'abast del polze. -->
-        <Space
+        <!-- Apps en graella de 4 columnes, de dalt a baix, sobre el fons. Si n'hi ha moltes, es pot desplaçar. -->
+        <ScrollView
+            android:id="@+id/desplacament_apps"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:fadingEdgeLength="24dp"
+            android:overScrollMode="never"
+            android:requiresFadingEdge="vertical"
+            android:scrollbars="none">
 
-        <!-- Apps permeses, sobre un panell de vidre fosc: el codi hi afegeix files de 4 caselles (element_app). -->
+            <LinearLayout
+                android:id="@+id/graella_apps"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="8dp" />
+        </ScrollView>
+
+        <!-- Barra fixa de baix (com el Dock de l'iPhone): 4 apps sense nom, sobre un vidre fosc. -->
         <LinearLayout
-            android:id="@+id/graella_apps"
+            android:id="@+id/barra_apps"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:background="@drawable/fons_panell_apps"
-            android:orientation="vertical"
-            android:padding="10dp" />
-
-        <!-- Enllaços de baix, un sota l'altre: «Com funciona el meu mòbil» i «Fons de pantalla». -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="14dp"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/enllac_com_funciona"
-                style="@style/TextSobreFons"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:padding="6dp"
-                android:text="@string/enllac_com_funciona"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/enllac_fons"
-                style="@style/TextSobreFons"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:paddingHorizontal="6dp"
-                android:paddingBottom="6dp"
-                android:text="@string/enllac_fons"
-                android:textSize="13sp" />
-        </LinearLayout>
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="10dp"
+            android:weightSum="4" />
 
         <!-- Només en versions de desenvolupament (ho decideix el codi). -->
         <LinearLayout
             android:id="@+id/grup_proves"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:visibility="gone"
