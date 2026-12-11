@@ -158,9 +158,9 @@ llegir_fons() {
 }
 
 # Barra fixa de baix de l'inici: fins a 4 apps triades a HA (input_select.mobil_barra_1..4).
-# Cada opció és el nom d'una app: Telèfon, Llanterna, Com funciona i Fons són pròpies del
-# Llançador; la resta es busquen al catàleg pel nom ("nom"). Les integrades van per id
-# (camera, rellotge…) i les altres pel paquet. «Cap», un nom desconegut o un selector que
+# Cada opció és el nom d'una app: les integrades del Llançador (Telèfon, Llanterna, Rellotge,
+# Calculadora, Càmera, Com funciona, Fons) van per id; la resta es busquen al catàleg pel nom
+# ("nom") i van pel paquet. «Cap», un nom desconegut o un selector que
 # no existeix o no respon, no hi posen res. Torna una llista (pot ser buida).
 llegir_barra() {
     local barra="[]" n opcio clau
@@ -168,7 +168,8 @@ llegir_barra() {
         opcio=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
             "$HA/api/states/input_select.mobil_barra_$n" | jq -er .state) || continue
         clau=$(jq -r --arg o "$opcio" \
-            'first(({"Telèfon": "telefon", "Llanterna": "llanterna", "Com funciona": "com_funciona", "Fons": "fons"}[$o] // empty),
+            'first(({"Telèfon": "telefon", "Llanterna": "llanterna", "Rellotge": "rellotge", "Calculadora": "calculadora",
+                     "Càmera": "camera", "Com funciona": "com_funciona", "Fons": "fons"}[$o] // empty),
                    ((.cataleg // [])[] | select(.nom == $o) | if .integrada then .id else .paquet end)) // empty' \
             "$BASE")
         [ -n "$clau" ] || continue
