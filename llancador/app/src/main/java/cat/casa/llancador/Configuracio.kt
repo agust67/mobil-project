@@ -68,7 +68,13 @@ data class Configuracio(
      * Apps integrades (de [apps]) que també es poden fer servir de nit, triades des de HA.
      * Null si el servidor no ho diu (configuració antiga): llavors val el que porta el Llançador.
      */
-    val appsNit: Set<String>? = null
+    val appsNit: Set<String>? = null,
+    /**
+     * Barra fixa de baix de l'inici (com el Dock de l'iPhone), triada des de HA: fins a 4 apps,
+     * cadascuna amb la clau d'una app integrada (telefon, camera, com_funciona…) o el paquet
+     * d'una app permesa. Null si el servidor no ho diu: llavors el Llançador en posa unes per defecte.
+     */
+    val barra: List<String>? = null
 ) {
 
     companion object {
@@ -169,7 +175,10 @@ data class Configuracio(
 
             val appsNit = arrel.optJSONArray("apps_nit")?.let { textos(it).toSet() }
 
-            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra, vpn, navegador, fons, appsNit)
+            val barra = arrel.optJSONArray("barra")?.let { textos(it) }
+                ?.filter { it.isNotBlank() }?.distinct()?.take(4)?.takeIf { it.isNotEmpty() }
+
+            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra, vpn, navegador, fons, appsNit, barra)
         }
 
         /** Una franja del navegador, o null si no n'hi ha o té 0 minuts. */

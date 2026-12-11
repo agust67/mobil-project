@@ -35,6 +35,41 @@
             android:textColor="#FFDDDDE4"
             android:textSize="16sp" />
 
+        <!-- On es posarà el fons que es toqui: a l'inici o a la pantalla bloquejada. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/fons_selector_desti"
+            android:orientation="horizontal"
+            android:padding="4dp">
+
+            <TextView
+                android:id="@+id/boto_fons_inici"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/fons_opcio_desti"
+                android:gravity="center"
+                android:paddingVertical="10dp"
+                android:text="@string/fons_per_inici"
+                android:textColor="@android:color/white"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/boto_fons_bloqueig"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/fons_opcio_desti"
+                android:gravity="center"
+                android:paddingVertical="10dp"
+                android:text="@string/fons_per_bloqueig"
+                android:textColor="@android:color/white"
+                android:textSize="15sp" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/text_estat_fons"
             android:layout_width="wrap_content"

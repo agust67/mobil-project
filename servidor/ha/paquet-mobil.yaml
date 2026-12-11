@@ -213,7 +213,6 @@ input_select:
       - Apagada
       - Només de dia
       - Sempre
-
 script:
   # Fer-lo servir UNA vegada, en instal·lar els selectors: hi posa el que deien els interruptors
   # vells (encès → «Només de dia», el Rellotge → «Sempre»; apagat → «Apagada»).

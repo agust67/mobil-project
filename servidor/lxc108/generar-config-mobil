@@ -8,6 +8,7 @@
 #   - HA: navegador amb horari (si base.json té "navegador"): franja i minuts
 #     de feiners i de cap de setmana (input_datetime / input_number mobil_navegador_*).
 #   - Fons de pantalla aprovats: les imatges .jpg/.png de /var/www/mobil/fons.
+#   - HA: barra fixa de baix de l'inici (input_select.mobil_barra_1..4, nom de l'app o «Cap»).
 # Si HA no respon o dona valors estranys, no toca el fitxer.
 set -euo pipefail
 # Que un error dins de $(...) també aturi l'script (p. ex. HA no respon).
@@ -156,6 +157,27 @@ llegir_fons() {
     echo "$llista"
 }
 
+# Barra fixa de baix de l'inici: fins a 4 apps triades a HA (input_select.mobil_barra_1..4).
+# Cada opció és el nom d'una app: les integrades del Llançador (Telèfon, Llanterna, Rellotge,
+# Calculadora, Càmera, Com funciona, Fons) van per id; la resta es busquen al catàleg pel nom
+# ("nom") i van pel paquet. «Cap», un nom desconegut o un selector que
+# no existeix o no respon, no hi posen res. Torna una llista (pot ser buida).
+llegir_barra() {
+    local barra="[]" n opcio clau
+    for n in 1 2 3 4; do
+        opcio=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
+            "$HA/api/states/input_select.mobil_barra_$n" | jq -er .state) || continue
+        clau=$(jq -r --arg o "$opcio" \
+            'first(({"Telèfon": "telefon", "Llanterna": "llanterna", "Rellotge": "rellotge", "Calculadora": "calculadora",
+                     "Càmera": "camera", "Com funciona": "com_funciona", "Fons": "fons"}[$o] // empty),
+                   ((.cataleg // [])[] | select(.nom == $o) | if .integrada then .id else .paquet end)) // empty' \
+            "$BASE")
+        [ -n "$clau" ] || continue
+        barra=$(jq -c --arg c "$clau" 'if index([$c]) then . else . + [$c] end' <<<"$barra")
+    done
+    echo "$barra"
+}
+
 inici=$(llegir_hora input_datetime.mode_nit_inici)
 final=$(llegir_hora input_datetime.mode_nit_fi)
 contactes=$(llegir_contactes)
@@ -163,18 +185,20 @@ contactes=$(llegir_contactes)
 apps=$(llegir_apps)
 navegador=$(llegir_navegador)
 fons=$(llegir_fons)
+barra=$(llegir_barra)
 
 nou=$(mktemp /var/www/mobil/.nou.XXXXXX)
 trap 'rm -f "$nou"' EXIT
 # Si base.json té catàleg, les apps són les fixes (telèfon, llanterna) + les permeses a HA.
 # apps_nit: les fixes (sempre) + les integrades que HA permet de nit.
 jq --arg i "$inici" --arg f "$final" --argjson c "$contactes" --argjson a "$apps" \
-    --argjson n "$navegador" --argjson fons "$fons" \
+    --argjson n "$navegador" --argjson fons "$fons" --argjson barra "$barra" \
     '.mode_nit.inici = $i | .mode_nit.fi = $f | .contactes = $c
      | if has("cataleg") then (.apps_nit = (.apps + $a.apps_nit) | .apps = (.apps + $a.apps)
                                | .apps_extra = $a.apps_extra | del(.cataleg)) else . end
      | if $n == null then del(.navegador) else .navegador = $n end
-     | .fons = $fons' \
+     | .fons = $fons
+     | if ($barra | length) > 0 then .barra = $barra else del(.barra) end' \
     "$BASE" > "$nou"
 
 if ! cmp -s "$nou" "$DESTI"; then

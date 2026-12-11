@@ -17,12 +17,18 @@ import java.io.File
 
 /**
  * «Fons de pantalla»: graella amb els fons aprovats que venen de casa.
- * En tocar-ne un, es posa com a fons de l'inici i de la pantalla de bloqueig.
+ * A dalt es tria on es vol posar (inici o pantalla bloquejada) i, en tocar un fons,
+ * es posa allà. Així l'inici i la pantalla bloquejada poden tenir fons diferents.
  */
 class FonsActivity : AppCompatActivity() {
 
     private lateinit var graella: LinearLayout
     private lateinit var textEstat: TextView
+    private lateinit var botoInici: TextView
+    private lateinit var botoBloqueig: TextView
+
+    /** Cert si el fons que es toqui és per a la pantalla bloquejada; fals, per a l'inici. */
+    private var perBloqueig = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,7 +44,19 @@ class FonsActivity : AppCompatActivity() {
         }
         graella = findViewById(R.id.graella_fons)
         textEstat = findViewById(R.id.text_estat_fons)
+        botoInici = findViewById(R.id.boto_fons_inici)
+        botoBloqueig = findViewById(R.id.boto_fons_bloqueig)
+        botoInici.setOnClickListener { triarDesti(false) }
+        botoBloqueig.setOnClickListener { triarDesti(true) }
+        triarDesti(false)
         carregar()
+    }
+
+    /** Marca on es posarà el fons: inici o pantalla bloquejada. */
+    private fun triarDesti(bloqueig: Boolean) {
+        perBloqueig = bloqueig
+        botoInici.isSelected = !bloqueig
+        botoBloqueig.isSelected = bloqueig
     }
 
     /** Baixa (si cal) els fons aprovats en un fil de fons i els va posant a la graella. */
@@ -90,8 +108,9 @@ class FonsActivity : AppCompatActivity() {
 
     private fun triar(fitxer: File) {
         val app = applicationContext
+        val bloqueig = perBloqueig
         Thread {
-            val ok = FonsPantalla.posar(app, fitxer)
+            val ok = FonsPantalla.posar(app, fitxer, bloqueig)
             runOnUiThread {
                 Toast.makeText(app, if (ok) R.string.fons_canviat else R.string.fons_error_posar, Toast.LENGTH_SHORT).show()
                 if (ok) finish()
