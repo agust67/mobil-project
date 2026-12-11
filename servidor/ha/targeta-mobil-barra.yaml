@@ -1,15 +1,15 @@
 # Targeta del panell del mòbil: barra fixa de baix de l'inici (paquet mobil_barra.yaml).
 # S'afegeix com a targeta a part (Afegeix targeta → Manual).
 type: entities
-  title: Mòbil · barra de baix
-  entities:
-    - type: section
-      label: Les 4 apps fixes de baix de l'inici, d'esquerra a dreta
-    - entity: input_select.mobil_barra_1
-      name: Posició 1
-    - entity: input_select.mobil_barra_2
-      name: Posició 2
-    - entity: input_select.mobil_barra_3
-      name: Posició 3
-    - entity: input_select.mobil_barra_4
-      name: Posició 4
+title: Mòbil · barra de baix
+entities:
+  - type: section
+    label: Les 4 apps fixes de baix de l'inici, d'esquerra a dreta
+  - entity: input_select.mobil_barra_1
+    name: Posició 1
+  - entity: input_select.mobil_barra_2
+    name: Posició 2
+  - entity: input_select.mobil_barra_3
+    name: Posició 3
+  - entity: input_select.mobil_barra_4
+    name: Posició 4
