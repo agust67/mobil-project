@@ -79,7 +79,7 @@ jq --slurpfile n /root/cataleg-nou.json \
 11. **APK per al processador bo:** `base.json` → `"abi"` (`x86_64` a l'emulador, `arm64-v8a` al Pixel).
     Si F-Droid té un APK per a cada processador (VLC…), `comprovar-actualitzacions` baixa el que toca.
     Catàleg nou: `cataleg-nou-2.json` (s'afegeix com el primer, per `id`).
-12. **Barra de baix de l'inici:** a HA, `input_select.mobil_barra_1` … `_4` (nom de l'app o «Cap»).
+12. **Barra de baix de l'inici:** a HA, `input_select.mobil_barra_1` … `_4` (paquet `servidor/ha/paquet-mobil-barra.yaml`, nom de l'app o «Cap»).
     L'script hi posa `"barra": [...]` amb la clau de cada app (les integrades per id: Telèfon → `telefon`,
     Càmera → `camera`, Com funciona → `com_funciona`, Fons → `fons`…; la resta pel `nom` del catàleg,
     que van pel `paquet`). Si totes són «Cap», no hi posa `barra` i el mòbil fa servir Telèfon, Xat, Càmera i Llanterna.
