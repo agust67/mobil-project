@@ -193,6 +193,18 @@ cards:
         name: Mapes
       - entity: input_select.mobil_app_anki
         name: AnkiDroid
+      - entity: input_select.mobil_app_sons
+        name: Sons
+      - entity: input_select.mobil_app_monedes
+        name: Monedes
+      - entity: input_select.mobil_app_escacs
+        name: Escacs
+      - entity: input_select.mobil_app_unblockjam
+        name: Unblock Jam
+      - entity: input_select.mobil_app_diccionari
+        name: Diccionari
+      - entity: input_select.mobil_app_radar
+        name: Radar
       - type: section
         label: Navegador (té el seu propi horari, més avall)
       - entity: input_boolean.mobil_app_navegador

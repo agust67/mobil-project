@@ -1,0 +1,8 @@
+[
+  {"id": "sons", "paquet": "com.github.ashutoshgngwr.noice", "nom": "Sons", "nit": false, "apk": "sons.apk", "fdroid": true},
+  {"id": "monedes", "paquet": "de.salomax.currencies", "nom": "Monedes", "nit": false, "apk": "monedes.apk", "fdroid": true},
+  {"id": "escacs", "paquet": "com.alaskalinuxuser.justchess", "nom": "Escacs", "nit": false, "apk": "escacs.apk", "fdroid": true},
+  {"id": "unblockjam", "paquet": "com.vayunmathur.games.unblockjam", "nom": "Unblock Jam", "nit": false, "apk": "unblockjam.apk", "fdroid": true},
+  {"id": "diccionari", "paquet": "de.reimardoeffinger.quickdic", "nom": "Diccionari", "nit": false, "apk": "diccionari.apk", "fdroid": true},
+  {"id": "radar", "paquet": "org.woheller69.omweather", "nom": "Radar", "nit": false, "apk": "radar.apk", "fdroid": true}
+]

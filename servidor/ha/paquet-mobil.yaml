@@ -213,6 +213,48 @@ input_select:
       - Apagada
       - Només de dia
       - Sempre
+  mobil_app_sons:
+    name: Mòbil · Sons
+    icon: mdi:waves
+    options:
+      - Apagada
+      - Només de dia
+      - Sempre
+  mobil_app_monedes:
+    name: Mòbil · Monedes
+    icon: mdi:currency-eur
+    options:
+      - Apagada
+      - Només de dia
+      - Sempre
+  mobil_app_escacs:
+    name: Mòbil · Escacs
+    icon: mdi:chess-knight
+    options:
+      - Apagada
+      - Només de dia
+      - Sempre
+  mobil_app_unblockjam:
+    name: Mòbil · Unblock Jam
+    icon: mdi:puzzle
+    options:
+      - Apagada
+      - Només de dia
+      - Sempre
+  mobil_app_diccionari:
+    name: Mòbil · Diccionari
+    icon: mdi:book-alphabet
+    options:
+      - Apagada
+      - Només de dia
+      - Sempre
+  mobil_app_radar:
+    name: Mòbil · Radar
+    icon: mdi:radar
+    options:
+      - Apagada
+      - Només de dia
+      - Sempre
 script:
   # Fer-lo servir UNA vegada, en instal·lar els selectors: hi posa el que deien els interruptors
   # vells (encès → «Només de dia», el Rellotge → «Sempre»; apagat → «Apagada»).
