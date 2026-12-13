@@ -32,6 +32,12 @@ input_select:
       - Traductor
       - Mapes
       - AnkiDroid
+      - Sons
+      - Monedes
+      - Escacs
+      - Unblock Jam
+      - Diccionari
+      - Radar
       - Com funciona
       - Fons
   mobil_barra_2:
@@ -60,6 +66,12 @@ input_select:
       - Traductor
       - Mapes
       - AnkiDroid
+      - Sons
+      - Monedes
+      - Escacs
+      - Unblock Jam
+      - Diccionari
+      - Radar
       - Com funciona
       - Fons
   mobil_barra_3:
@@ -88,6 +100,12 @@ input_select:
       - Traductor
       - Mapes
       - AnkiDroid
+      - Sons
+      - Monedes
+      - Escacs
+      - Unblock Jam
+      - Diccionari
+      - Radar
       - Com funciona
       - Fons
   mobil_barra_4:
@@ -116,5 +134,11 @@ input_select:
       - Traductor
       - Mapes
       - AnkiDroid
+      - Sons
+      - Monedes
+      - Escacs
+      - Unblock Jam
+      - Diccionari
+      - Radar
       - Com funciona
       - Fons

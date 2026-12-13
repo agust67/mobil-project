@@ -1,0 +1,19 @@
+# Targeta del panell del mòbil: apps alternatives a les de Play Store (paquet mobil_apps_play.yaml).
+# S'afegeix com a targeta a part (Afegeix targeta → Manual).
+type: entities
+title: Mòbil · apps noves
+entities:
+  - type: section
+    label: Apagada / Només de dia / Sempre
+  - entity: input_select.mobil_app_sons
+    name: Sons
+  - entity: input_select.mobil_app_monedes
+    name: Monedes
+  - entity: input_select.mobil_app_escacs
+    name: Escacs
+  - entity: input_select.mobil_app_unblockjam
+    name: Unblock Jam
+  - entity: input_select.mobil_app_diccionari
+    name: Diccionari
+  - entity: input_select.mobil_app_radar
+    name: Radar
