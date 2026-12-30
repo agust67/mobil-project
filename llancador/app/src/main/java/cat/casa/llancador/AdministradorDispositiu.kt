@@ -78,7 +78,21 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
             gestor.setTimeZone(admin, ZONA_HORARIA)
             // La ubicació sempre encesa (perquè la família pugui saber on és el mòbil).
             gestor.setLocationEnabled(admin, true)
+            // Des d'Android 17 cal aquest permís per baixar la configuració i les apps de casa per la wifi.
+            concedirPermis(context, PERMIS_XARXA_LOCAL)
             return true
+        }
+
+        /**
+         * Permet (o torna a prohibir) canviar les apps per defecte. Android no deixa ni demanar
+         * els papers de trucades mentre està prohibit: cal obrir-ho només mentre surt el diàleg.
+         */
+        fun permetreCanviarRols(context: Context, permetre: Boolean) {
+            if (!somPropietaris(context)) return
+            val gestor = gestor(context)
+            val admin = component(context)
+            if (permetre) gestor.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_DEFAULT_APPS)
+            else gestor.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_DEFAULT_APPS)
         }
 
         /** Desfà les normes (només per a proves, abans de deixar de ser propietaris). */
@@ -112,6 +126,9 @@ class AdministradorDispositiu : DeviceAdminReceiver() {
         private fun restriccions(context: Context): List<String> =
             if (esVersioDesenvolupament(context)) RESTRICCIONS
             else RESTRICCIONS + RESTRICCIONS_DEFINITIVA
+
+        /** Accés a la xarxa local (nou a Android 17). */
+        private const val PERMIS_XARXA_LOCAL = "android.permission.ACCESS_LOCAL_NETWORK"
 
         /** Zona horària fixa del mòbil: hora de Catalunya (Berlín té la mateixa hora i els mateixos canvis d'estiu). */
         private const val ZONA_HORARIA = "Europe/Berlin"

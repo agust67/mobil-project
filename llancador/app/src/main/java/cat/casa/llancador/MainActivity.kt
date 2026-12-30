@@ -123,6 +123,7 @@ class MainActivity : AppCompatActivity() {
     private val rolsDemanats = mutableSetOf<String>()
     private val demanarRol =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            AdministradorDispositiu.permetreCanviarRols(this, false)
             mostrarEstat()
             demanarRolsSiCal()
         }
@@ -414,6 +415,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         rolsDemanats.add(pendent)
+        AdministradorDispositiu.permetreCanviarRols(this, true)
         demanarRol.launch(rols.createRequestRoleIntent(pendent))
     }
 

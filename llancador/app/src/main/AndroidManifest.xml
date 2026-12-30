@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Per baixar la configuració del servidor de casa. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17: sense aquest permís no s'arriba al servidor de casa per la wifi (192.168.1.x).
+         Com a Device Owner, el Llançador se'l dona sol (vegeu AdministradorDispositiu). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Per posar el fons de pantalla que tria el nen d'entre els aprovats. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- Per comptar els minuts del navegador. Es dona una vegada per USB:
