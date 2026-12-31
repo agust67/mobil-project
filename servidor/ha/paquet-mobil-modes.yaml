@@ -1,0 +1,604 @@
+# GENERAT per servidor/ha/generar-modes.py: no editar a mà.
+# Paquet de HA del mòbil: apps activades, mode nit i mode escola per dia, i temps de joc.
+# Va a /config/packages/mobil_modes.yaml, al costat dels altres (HA els ajunta).
+# Sense «initial» a propòsit: així HA recorda el que es posi al panell.
+
+input_boolean:
+  # Apps activades al mòbil.
+  mobil_activa_xat:
+    name: Mòbil · Xat
+    icon: mdi:chat
+  mobil_activa_camera:
+    name: Mòbil · Càmera
+    icon: mdi:camera
+  mobil_activa_galeria:
+    name: Mòbil · Galeria
+    icon: mdi:image-multiple
+  mobil_activa_fotos:
+    name: Mòbil · Fotos
+    icon: mdi:image-album
+  mobil_activa_musica:
+    name: Mòbil · Música
+    icon: mdi:music
+  mobil_activa_videos:
+    name: Mòbil · Vídeos
+    icon: mdi:play-box-multiple
+  mobil_activa_audiollibres:
+    name: Mòbil · Audiollibres
+    icon: mdi:book-music
+  mobil_activa_sons:
+    name: Mòbil · Sons
+    icon: mdi:waves
+  mobil_activa_navegador:
+    name: Mòbil · Navegador
+    icon: mdi:web
+  mobil_activa_rellotge:
+    name: Mòbil · Rellotge
+    icon: mdi:clock-outline
+  mobil_activa_calculadora:
+    name: Mòbil · Calculadora
+    icon: mdi:calculator
+  mobil_activa_calendari:
+    name: Mòbil · Calendari
+    icon: mdi:calendar
+  mobil_activa_notes:
+    name: Mòbil · Notes
+    icon: mdi:note-text-outline
+  mobil_activa_fitxers:
+    name: Mòbil · Fitxers
+    icon: mdi:folder
+  mobil_activa_dibuix:
+    name: Mòbil · Dibuix
+    icon: mdi:draw
+  mobil_activa_temps:
+    name: Mòbil · El temps
+    icon: mdi:weather-partly-cloudy
+  mobil_activa_radar:
+    name: Mòbil · Radar
+    icon: mdi:radar
+  mobil_activa_mapes:
+    name: Mòbil · Mapes
+    icon: mdi:map
+  mobil_activa_traductor:
+    name: Mòbil · Traductor
+    icon: mdi:translate
+  mobil_activa_diccionari:
+    name: Mòbil · Diccionari
+    icon: mdi:book-alphabet
+  mobil_activa_monedes:
+    name: Mòbil · Monedes
+    icon: mdi:currency-eur
+  mobil_activa_anki:
+    name: Mòbil · AnkiDroid
+    icon: mdi:cards-outline
+  mobil_activa_escacs:
+    name: Mòbil · Escacs
+    icon: mdi:chess-knight
+  mobil_activa_unblockjam:
+    name: Mòbil · Unblock Jam
+    icon: mdi:puzzle
+  mobil_activa_braincup:
+    name: Mòbil · Braincup
+    icon: mdi:brain
+  # Apps bloquejades al mode nit.
+  mobil_nit_xat:
+    name: Mòbil · nit bloqueja Xat
+    icon: mdi:chat
+  mobil_nit_camera:
+    name: Mòbil · nit bloqueja Càmera
+    icon: mdi:camera
+  mobil_nit_galeria:
+    name: Mòbil · nit bloqueja Galeria
+    icon: mdi:image-multiple
+  mobil_nit_fotos:
+    name: Mòbil · nit bloqueja Fotos
+    icon: mdi:image-album
+  mobil_nit_musica:
+    name: Mòbil · nit bloqueja Música
+    icon: mdi:music
+  mobil_nit_videos:
+    name: Mòbil · nit bloqueja Vídeos
+    icon: mdi:play-box-multiple
+  mobil_nit_audiollibres:
+    name: Mòbil · nit bloqueja Audiollibres
+    icon: mdi:book-music
+  mobil_nit_sons:
+    name: Mòbil · nit bloqueja Sons
+    icon: mdi:waves
+  mobil_nit_navegador:
+    name: Mòbil · nit bloqueja Navegador
+    icon: mdi:web
+  mobil_nit_rellotge:
+    name: Mòbil · nit bloqueja Rellotge
+    icon: mdi:clock-outline
+  mobil_nit_calculadora:
+    name: Mòbil · nit bloqueja Calculadora
+    icon: mdi:calculator
+  mobil_nit_calendari:
+    name: Mòbil · nit bloqueja Calendari
+    icon: mdi:calendar
+  mobil_nit_notes:
+    name: Mòbil · nit bloqueja Notes
+    icon: mdi:note-text-outline
+  mobil_nit_fitxers:
+    name: Mòbil · nit bloqueja Fitxers
+    icon: mdi:folder
+  mobil_nit_dibuix:
+    name: Mòbil · nit bloqueja Dibuix
+    icon: mdi:draw
+  mobil_nit_temps:
+    name: Mòbil · nit bloqueja El temps
+    icon: mdi:weather-partly-cloudy
+  mobil_nit_radar:
+    name: Mòbil · nit bloqueja Radar
+    icon: mdi:radar
+  mobil_nit_mapes:
+    name: Mòbil · nit bloqueja Mapes
+    icon: mdi:map
+  mobil_nit_traductor:
+    name: Mòbil · nit bloqueja Traductor
+    icon: mdi:translate
+  mobil_nit_diccionari:
+    name: Mòbil · nit bloqueja Diccionari
+    icon: mdi:book-alphabet
+  mobil_nit_monedes:
+    name: Mòbil · nit bloqueja Monedes
+    icon: mdi:currency-eur
+  mobil_nit_anki:
+    name: Mòbil · nit bloqueja AnkiDroid
+    icon: mdi:cards-outline
+  mobil_nit_escacs:
+    name: Mòbil · nit bloqueja Escacs
+    icon: mdi:chess-knight
+  mobil_nit_unblockjam:
+    name: Mòbil · nit bloqueja Unblock Jam
+    icon: mdi:puzzle
+  mobil_nit_braincup:
+    name: Mòbil · nit bloqueja Braincup
+    icon: mdi:brain
+  # Apps bloquejades al mode escola.
+  mobil_escola_xat:
+    name: Mòbil · escola bloqueja Xat
+    icon: mdi:chat
+  mobil_escola_camera:
+    name: Mòbil · escola bloqueja Càmera
+    icon: mdi:camera
+  mobil_escola_galeria:
+    name: Mòbil · escola bloqueja Galeria
+    icon: mdi:image-multiple
+  mobil_escola_fotos:
+    name: Mòbil · escola bloqueja Fotos
+    icon: mdi:image-album
+  mobil_escola_musica:
+    name: Mòbil · escola bloqueja Música
+    icon: mdi:music
+  mobil_escola_videos:
+    name: Mòbil · escola bloqueja Vídeos
+    icon: mdi:play-box-multiple
+  mobil_escola_audiollibres:
+    name: Mòbil · escola bloqueja Audiollibres
+    icon: mdi:book-music
+  mobil_escola_sons:
+    name: Mòbil · escola bloqueja Sons
+    icon: mdi:waves
+  mobil_escola_navegador:
+    name: Mòbil · escola bloqueja Navegador
+    icon: mdi:web
+  mobil_escola_rellotge:
+    name: Mòbil · escola bloqueja Rellotge
+    icon: mdi:clock-outline
+  mobil_escola_calculadora:
+    name: Mòbil · escola bloqueja Calculadora
+    icon: mdi:calculator
+  mobil_escola_calendari:
+    name: Mòbil · escola bloqueja Calendari
+    icon: mdi:calendar
+  mobil_escola_notes:
+    name: Mòbil · escola bloqueja Notes
+    icon: mdi:note-text-outline
+  mobil_escola_fitxers:
+    name: Mòbil · escola bloqueja Fitxers
+    icon: mdi:folder
+  mobil_escola_dibuix:
+    name: Mòbil · escola bloqueja Dibuix
+    icon: mdi:draw
+  mobil_escola_temps:
+    name: Mòbil · escola bloqueja El temps
+    icon: mdi:weather-partly-cloudy
+  mobil_escola_radar:
+    name: Mòbil · escola bloqueja Radar
+    icon: mdi:radar
+  mobil_escola_mapes:
+    name: Mòbil · escola bloqueja Mapes
+    icon: mdi:map
+  mobil_escola_traductor:
+    name: Mòbil · escola bloqueja Traductor
+    icon: mdi:translate
+  mobil_escola_diccionari:
+    name: Mòbil · escola bloqueja Diccionari
+    icon: mdi:book-alphabet
+  mobil_escola_monedes:
+    name: Mòbil · escola bloqueja Monedes
+    icon: mdi:currency-eur
+  mobil_escola_anki:
+    name: Mòbil · escola bloqueja AnkiDroid
+    icon: mdi:cards-outline
+  mobil_escola_escacs:
+    name: Mòbil · escola bloqueja Escacs
+    icon: mdi:chess-knight
+  mobil_escola_unblockjam:
+    name: Mòbil · escola bloqueja Unblock Jam
+    icon: mdi:puzzle
+  mobil_escola_braincup:
+    name: Mòbil · escola bloqueja Braincup
+    icon: mdi:brain
+  # Apps que gasten temps de joc.
+  mobil_joc_xat:
+    name: Mòbil · joc Xat
+    icon: mdi:chat
+  mobil_joc_galeria:
+    name: Mòbil · joc Galeria
+    icon: mdi:image-multiple
+  mobil_joc_fotos:
+    name: Mòbil · joc Fotos
+    icon: mdi:image-album
+  mobil_joc_musica:
+    name: Mòbil · joc Música
+    icon: mdi:music
+  mobil_joc_videos:
+    name: Mòbil · joc Vídeos
+    icon: mdi:play-box-multiple
+  mobil_joc_audiollibres:
+    name: Mòbil · joc Audiollibres
+    icon: mdi:book-music
+  mobil_joc_sons:
+    name: Mòbil · joc Sons
+    icon: mdi:waves
+  mobil_joc_calendari:
+    name: Mòbil · joc Calendari
+    icon: mdi:calendar
+  mobil_joc_notes:
+    name: Mòbil · joc Notes
+    icon: mdi:note-text-outline
+  mobil_joc_dibuix:
+    name: Mòbil · joc Dibuix
+    icon: mdi:draw
+  mobil_joc_temps:
+    name: Mòbil · joc El temps
+    icon: mdi:weather-partly-cloudy
+  mobil_joc_radar:
+    name: Mòbil · joc Radar
+    icon: mdi:radar
+  mobil_joc_mapes:
+    name: Mòbil · joc Mapes
+    icon: mdi:map
+  mobil_joc_traductor:
+    name: Mòbil · joc Traductor
+    icon: mdi:translate
+  mobil_joc_diccionari:
+    name: Mòbil · joc Diccionari
+    icon: mdi:book-alphabet
+  mobil_joc_monedes:
+    name: Mòbil · joc Monedes
+    icon: mdi:currency-eur
+  mobil_joc_anki:
+    name: Mòbil · joc AnkiDroid
+    icon: mdi:cards-outline
+  mobil_joc_escacs:
+    name: Mòbil · joc Escacs
+    icon: mdi:chess-knight
+  mobil_joc_unblockjam:
+    name: Mòbil · joc Unblock Jam
+    icon: mdi:puzzle
+  mobil_joc_braincup:
+    name: Mòbil · joc Braincup
+    icon: mdi:brain
+  # Dies que hi ha escola.
+  mobil_escola_dia_dilluns:
+    name: Mòbil · escola dilluns
+    icon: mdi:school
+  mobil_escola_dia_dimarts:
+    name: Mòbil · escola dimarts
+    icon: mdi:school
+  mobil_escola_dia_dimecres:
+    name: Mòbil · escola dimecres
+    icon: mdi:school
+  mobil_escola_dia_dijous:
+    name: Mòbil · escola dijous
+    icon: mdi:school
+  mobil_escola_dia_divendres:
+    name: Mòbil · escola divendres
+    icon: mdi:school
+  mobil_escola_dia_dissabte:
+    name: Mòbil · escola dissabte
+    icon: mdi:school
+  mobil_escola_dia_diumenge:
+    name: Mòbil · escola diumenge
+    icon: mdi:school
+
+input_datetime:
+  mobil_nit_dilluns_inici:
+    name: Mòbil · nit dilluns comença
+    has_date: false
+    has_time: true
+  mobil_nit_dilluns_fi:
+    name: Mòbil · nit dilluns acaba
+    has_date: false
+    has_time: true
+  mobil_nit_dimarts_inici:
+    name: Mòbil · nit dimarts comença
+    has_date: false
+    has_time: true
+  mobil_nit_dimarts_fi:
+    name: Mòbil · nit dimarts acaba
+    has_date: false
+    has_time: true
+  mobil_nit_dimecres_inici:
+    name: Mòbil · nit dimecres comença
+    has_date: false
+    has_time: true
+  mobil_nit_dimecres_fi:
+    name: Mòbil · nit dimecres acaba
+    has_date: false
+    has_time: true
+  mobil_nit_dijous_inici:
+    name: Mòbil · nit dijous comença
+    has_date: false
+    has_time: true
+  mobil_nit_dijous_fi:
+    name: Mòbil · nit dijous acaba
+    has_date: false
+    has_time: true
+  mobil_nit_divendres_inici:
+    name: Mòbil · nit divendres comença
+    has_date: false
+    has_time: true
+  mobil_nit_divendres_fi:
+    name: Mòbil · nit divendres acaba
+    has_date: false
+    has_time: true
+  mobil_nit_dissabte_inici:
+    name: Mòbil · nit dissabte comença
+    has_date: false
+    has_time: true
+  mobil_nit_dissabte_fi:
+    name: Mòbil · nit dissabte acaba
+    has_date: false
+    has_time: true
+  mobil_nit_diumenge_inici:
+    name: Mòbil · nit diumenge comença
+    has_date: false
+    has_time: true
+  mobil_nit_diumenge_fi:
+    name: Mòbil · nit diumenge acaba
+    has_date: false
+    has_time: true
+  mobil_escola_dilluns_inici:
+    name: Mòbil · escola dilluns comença
+    has_date: false
+    has_time: true
+  mobil_escola_dilluns_fi:
+    name: Mòbil · escola dilluns acaba
+    has_date: false
+    has_time: true
+  mobil_escola_dimarts_inici:
+    name: Mòbil · escola dimarts comença
+    has_date: false
+    has_time: true
+  mobil_escola_dimarts_fi:
+    name: Mòbil · escola dimarts acaba
+    has_date: false
+    has_time: true
+  mobil_escola_dimecres_inici:
+    name: Mòbil · escola dimecres comença
+    has_date: false
+    has_time: true
+  mobil_escola_dimecres_fi:
+    name: Mòbil · escola dimecres acaba
+    has_date: false
+    has_time: true
+  mobil_escola_dijous_inici:
+    name: Mòbil · escola dijous comença
+    has_date: false
+    has_time: true
+  mobil_escola_dijous_fi:
+    name: Mòbil · escola dijous acaba
+    has_date: false
+    has_time: true
+  mobil_escola_divendres_inici:
+    name: Mòbil · escola divendres comença
+    has_date: false
+    has_time: true
+  mobil_escola_divendres_fi:
+    name: Mòbil · escola divendres acaba
+    has_date: false
+    has_time: true
+  mobil_escola_dissabte_inici:
+    name: Mòbil · escola dissabte comença
+    has_date: false
+    has_time: true
+  mobil_escola_dissabte_fi:
+    name: Mòbil · escola dissabte acaba
+    has_date: false
+    has_time: true
+  mobil_escola_diumenge_inici:
+    name: Mòbil · escola diumenge comença
+    has_date: false
+    has_time: true
+  mobil_escola_diumenge_fi:
+    name: Mòbil · escola diumenge acaba
+    has_date: false
+    has_time: true
+  # Festius i vacances: fins a aquest dia (inclòs) no hi ha mode escola.
+  mobil_sense_escola_fins:
+    name: Mòbil · sense escola fins al
+    has_date: true
+    has_time: false
+    icon: mdi:beach
+
+input_number:
+  mobil_joc_feiners_minuts:
+    name: Mòbil · temps de joc feiners, minuts al dia
+    min: 0
+    max: 180
+    step: 5
+    unit_of_measurement: min
+    mode: slider
+    icon: mdi:gamepad-variant-outline
+  mobil_joc_cap_setmana_minuts:
+    name: Mòbil · temps de joc cap de setmana, minuts al dia
+    min: 0
+    max: 240
+    step: 5
+    unit_of_measurement: min
+    mode: slider
+    icon: mdi:gamepad-variant-outline
+
+# Baixa les icones del LXC 108 (les hi prepara preparar-icones) a /config/www/mobil.
+shell_command:
+  mobil_icones: >-
+    sh -c 'mkdir -p /config/www/mobil && curl -sf --max-time 30 http://192.168.1.26/apks/icones-ha.tar.gz -o /tmp/icones-ha.tar.gz && tar -xzf /tmp/icones-ha.tar.gz -C /config/www/mobil'
+
+script:
+  mobil_baixar_icones:
+    alias: Mòbil · baixar les icones de les apps
+    icon: mdi:image-sync
+    mode: single
+    sequence:
+      - action: shell_command.mobil_icones
+        response_variable: resultat
+      - if:
+          - condition: template
+            value_template: "{{ resultat.returncode != 0 }}"
+        then:
+          - stop: "No s'han pogut baixar les icones: {{ resultat.stderr }}"
+            error: true
+
+  mobil_avui_no_hi_ha_escola:
+    alias: Mòbil · avui no hi ha escola
+    icon: mdi:beach
+    mode: single
+    sequence:
+      # Si ja hi ha unes vacances més llargues posades, no les escurça.
+      - condition: template
+        value_template: "{{ states('input_datetime.mobil_sense_escola_fins') < now().strftime('%Y-%m-%d') }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.mobil_sense_escola_fins
+        data:
+          date: "{{ now().strftime('%Y-%m-%d') }}"
+
+  # Fer-lo servir UNA vegada, en instal·lar aquest paquet: passa els selectors vells
+  # (Apagada / Només de dia / Sempre) i l'horari de nit als interruptors nous.
+  # Els dies d'escola queden apagats fins que es posin al panell.
+  mobil_passar_a_modes:
+    alias: Mòbil · passar els selectors als interruptors nous (un sol cop)
+    icon: mdi:swap-horizontal
+    mode: single
+    sequence:
+      - repeat:
+          for_each:
+            - xat
+            - camera
+            - galeria
+            - fotos
+            - musica
+            - videos
+            - audiollibres
+            - sons
+            - rellotge
+            - calculadora
+            - calendari
+            - notes
+            - fitxers
+            - dibuix
+            - temps
+            - radar
+            - mapes
+            - traductor
+            - diccionari
+            - monedes
+            - anki
+            - escacs
+            - unblockjam
+            - braincup
+          sequence:
+            - action: "input_boolean.turn_{{ 'on' if states('input_select.mobil_app_' ~ repeat.item) in ['Només de dia', 'Sempre'] else 'off' }}"
+              target:
+                entity_id: "input_boolean.mobil_activa_{{ repeat.item }}"
+            - action: "input_boolean.turn_{{ 'off' if is_state('input_select.mobil_app_' ~ repeat.item, 'Sempre') else 'on' }}"
+              target:
+                entity_id: "input_boolean.mobil_nit_{{ repeat.item }}"
+      - action: "input_boolean.turn_{{ 'on' if is_state('input_boolean.mobil_app_navegador', 'on') else 'off' }}"
+        target:
+          entity_id: input_boolean.mobil_activa_navegador
+      - action: input_boolean.turn_on
+        target:
+          entity_id:
+            - input_boolean.mobil_nit_navegador
+            - input_boolean.mobil_escola_xat
+            - input_boolean.mobil_escola_camera
+            - input_boolean.mobil_escola_galeria
+            - input_boolean.mobil_escola_fotos
+            - input_boolean.mobil_escola_musica
+            - input_boolean.mobil_escola_videos
+            - input_boolean.mobil_escola_audiollibres
+            - input_boolean.mobil_escola_sons
+            - input_boolean.mobil_escola_navegador
+            - input_boolean.mobil_escola_calendari
+            - input_boolean.mobil_escola_notes
+            - input_boolean.mobil_escola_fitxers
+            - input_boolean.mobil_escola_dibuix
+            - input_boolean.mobil_escola_temps
+            - input_boolean.mobil_escola_radar
+            - input_boolean.mobil_escola_mapes
+            - input_boolean.mobil_escola_traductor
+            - input_boolean.mobil_escola_diccionari
+            - input_boolean.mobil_escola_monedes
+            - input_boolean.mobil_escola_anki
+            - input_boolean.mobil_escola_escacs
+            - input_boolean.mobil_escola_unblockjam
+            - input_boolean.mobil_escola_braincup
+            - input_boolean.mobil_joc_escacs
+            - input_boolean.mobil_joc_unblockjam
+            - input_boolean.mobil_joc_braincup
+      - repeat:
+          for_each:
+            - dilluns
+            - dimarts
+            - dimecres
+            - dijous
+            - divendres
+            - dissabte
+            - diumenge
+          sequence:
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: "input_datetime.mobil_nit_{{ repeat.item }}_inici"
+              data:
+                time: "{{ states('input_datetime.mode_nit_inici') }}"
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: "input_datetime.mobil_nit_{{ repeat.item }}_fi"
+              data:
+                time: "{{ states('input_datetime.mode_nit_fi') }}"
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: "input_datetime.mobil_escola_{{ repeat.item }}_inici"
+              data:
+                time: "08:00:00"
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: "input_datetime.mobil_escola_{{ repeat.item }}_fi"
+              data:
+                time: "17:00:00"
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.mobil_joc_feiners_minuts
+        data:
+          value: 30
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.mobil_joc_cap_setmana_minuts
+        data:
+          value: 60

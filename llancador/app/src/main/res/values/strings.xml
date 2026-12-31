@@ -10,8 +10,8 @@
     <string name="app_no_disponible">Aquesta app no està disponible.</string>
     <string name="sense_llanterna">Aquest mòbil no té llanterna.</string>
 
-    <!-- Mode nit -->
-    <string name="mode_nit_fins">Mode nit fins a les %1$s</string>
+    <!-- Modes (nit, escola): nom del mode i hora que s'acaba -->
+    <string name="mode_fins">%1$s fins a les %2$s</string>
 
     <!-- Emergència -->
     <string name="tile_112">112</string>
@@ -28,12 +28,14 @@
     <string name="sense_contactes">Ara no hi ha cap contacte disponible.</string>
     <string name="boto_proposar_contacte">Proposar contacte</string>
     <string name="titol_proposar_contacte">Proposar un contacte</string>
-    <string name="text_proposar_contacte">Omple el nom i el telèfon i nosaltres rebrem un avís per autoritzar-te el número.</string>
+    <string name="text_proposar_contacte">Omple el nom, el telèfon i qui és, i nosaltres rebrem un avís per autoritzar-te el número.</string>
     <string name="camp_nom">Nom</string>
     <string name="camp_telefon">Número de telèfon</string>
+    <string name="camp_descripcio">Qui és? (p. ex. company de classe)</string>
     <string name="boto_enviar">Envia</string>
     <string name="boto_cancelar">Cancel·la</string>
     <string name="error_nom">Escriu un nom.</string>
+    <string name="error_descripcio">Explica qui és.</string>
     <string name="error_telefon">El número no és correcte.</string>
     <string name="error_ja_existeix">Aquest número ja hi és o ja està pendent.</string>
     <string name="error_massa_pendents">Ja tens %1$d peticions pendents. Espera que les responguin.</string>
@@ -48,8 +50,12 @@
     <string name="cf_introduccio">Aquest mòbil té unes normes que han posat els teus pares. Aquí les tens totes, perquè sàpigues com funciona.</string>
     <string name="cf_trucades_titol">Trucades</string>
     <string name="cf_trucades_text">Pots trucar i rebre trucades dels teus contactes: %1$s. Les trucades d\'altres números es pengen soles, sense sonar.</string>
-    <string name="cf_nit_titol">Mode nit</string>
-    <string name="cf_nit_text">De %1$s a %2$s el mòbil descansa: només pots fer servir el Telèfon, la Llanterna i el Rellotge, i només pots parlar amb: %3$s.</string>
+    <string name="cf_mode_horari">%1$s: de %2$s a %3$s.</string>
+    <string name="cf_mode_sense_apps">Mentre dura, no pots fer servir: %1$s.</string>
+    <string name="cf_mode_contactes">Només pots parlar amb: %1$s.</string>
+    <string name="cf_mode_sense_contactes">No pots parlar amb cap contacte. El 112 sí que funciona.</string>
+    <string name="cf_joc_titol">Temps de joc</string>
+    <string name="cf_joc_text">Entre tots els jocs (%1$s) tens %2$d minuts al dia de dilluns a divendres, i %3$d dissabte i diumenge. Quan s\'acaben, els jocs desapareixen fins l\'endemà.</string>
     <string name="cf_apps_titol">Apps</string>
     <string name="cf_apps_text">Només hi ha les apps de la pantalla d\'inici. No es poden instal·lar apps noves ni canviar els ajustos importants del mòbil (wifi, dades, Bluetooth, ubicació, hora).</string>
     <string name="cf_emergencia_titol">Emergències</string>
@@ -59,7 +65,7 @@
     <string name="cf_normes_titol">Si vols canviar alguna cosa</string>
     <string name="cf_normes_text">Les normes les decideixen els teus pares i es canvien des de casa. Si vols afegir un contacte o canviar alguna cosa, parla-ho amb ells.</string>
 
-    <!-- Navegador amb horari: nom amb els minuts que queden avui. -->
+    <!-- Navegador i jocs: nom amb els minuts que queden avui. -->
     <string name="nom_amb_minuts">%1$s\n%2$d min</string>
 
     <!-- Fons de pantalla -->
@@ -77,6 +83,8 @@
     <!-- Només per a proves -->
     <string name="estat_proves">Proves: %1$s · %2$s · %3$s\n%4$s (toca per baixar-la ara) · %5$d apps amagades · %6$s\n%7$s</string>
     <string name="estat_navegador">Navegador: %1$s min usats de %2$s · %3$s · %4$s</string>
+    <string name="estat_joc">Jocs: %1$s min usats de %2$d · %3$d apps</string>
+    <string name="estat_joc_cap">Jocs: sense límit</string>
     <string name="estat_vpn_si">VPN obligatòria</string>
     <string name="estat_vpn_no">sense VPN</string>
     <string name="vpn_gestionat_per">la família</string>
@@ -89,7 +97,9 @@
     <string name="estat_sortints_no">control sortints inactiu</string>
     <string name="boto_treure_propietari">Deixar de gestionar</string>
     <string name="boto_mode_horari">Mode: segons horari</string>
-    <string name="boto_amagar_proves">Amaga les proves 1 min</string>
+    <string name="boto_amagar_proves">Amaga 1 min</string>
+    <string name="boto_amagar_proves_5">Amaga 5 min</string>
     <string name="boto_mode_nit_forcat">Mode: nit (forçat)</string>
-    <string name="boto_mode_dia_forcat">Mode: dia (forçat)</string>
+    <string name="boto_mode_escola_forcat">Mode: escola (forçat)</string>
+    <string name="boto_mode_cap_forcat">Mode: cap (forçat)</string>
 </resources>

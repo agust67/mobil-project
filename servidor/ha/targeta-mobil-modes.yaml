@@ -1,0 +1,1314 @@
+# GENERAT per servidor/ha/generar-modes.py: no editar a mà.
+# Targeta del panell del mòbil: apps, mode nit, mode escola i temps de joc (paquet mobil_modes.yaml).
+# Substitueix «Mòbil · mode nit», «Mòbil · apps» i «Mòbil · apps noves».
+type: vertical-stack
+cards:
+  - type: vertical-stack
+    cards:
+      - type: markdown
+        content: >-
+          ## Apps activades
+
+          Toca una icona per activar-la o desactivar-la. En gris, no surt al mòbil.
+      - type: grid
+        columns: 5
+        square: false
+        cards:
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_xat
+            image: /local/mobil/xat.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_camera
+            image: /local/mobil/camera.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_galeria
+            image: /local/mobil/galeria.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_fotos
+            image: /local/mobil/fotos.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_musica
+            image: /local/mobil/musica.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_videos
+            image: /local/mobil/videos.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_audiollibres
+            image: /local/mobil/audiollibres.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_sons
+            image: /local/mobil/sons.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_navegador
+            image: /local/mobil/navegador.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_rellotge
+            image: /local/mobil/rellotge.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_calculadora
+            image: /local/mobil/calculadora.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_calendari
+            image: /local/mobil/calendari.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_notes
+            image: /local/mobil/notes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_fitxers
+            image: /local/mobil/fitxers.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_dibuix
+            image: /local/mobil/dibuix.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_temps
+            image: /local/mobil/temps.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_radar
+            image: /local/mobil/radar.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_mapes
+            image: /local/mobil/mapes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_traductor
+            image: /local/mobil/traductor.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_diccionari
+            image: /local/mobil/diccionari.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_monedes
+            image: /local/mobil/monedes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_anki
+            image: /local/mobil/anki.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_escacs
+            image: /local/mobil/escacs.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_unblockjam
+            image: /local/mobil/unblockjam.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_activa_braincup
+            image: /local/mobil/braincup.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+  - type: vertical-stack
+    cards:
+      - type: entities
+        title: Mode nit
+        show_header_toggle: false
+        entities:
+          - type: section
+            label: Dilluns
+          - entity: input_datetime.mobil_nit_dilluns_inici
+            name: Comença
+          - entity: input_datetime.mobil_nit_dilluns_fi
+            name: Acaba
+          - type: section
+            label: Dimarts
+          - entity: input_datetime.mobil_nit_dimarts_inici
+            name: Comença
+          - entity: input_datetime.mobil_nit_dimarts_fi
+            name: Acaba
+          - type: section
+            label: Dimecres
+          - entity: input_datetime.mobil_nit_dimecres_inici
+            name: Comença
+          - entity: input_datetime.mobil_nit_dimecres_fi
+            name: Acaba
+          - type: section
+            label: Dijous
+          - entity: input_datetime.mobil_nit_dijous_inici
+            name: Comença
+          - entity: input_datetime.mobil_nit_dijous_fi
+            name: Acaba
+          - type: section
+            label: Divendres
+          - entity: input_datetime.mobil_nit_divendres_inici
+            name: Comença
+          - entity: input_datetime.mobil_nit_divendres_fi
+            name: Acaba
+          - type: section
+            label: Dissabte
+          - entity: input_datetime.mobil_nit_dissabte_inici
+            name: Comença
+          - entity: input_datetime.mobil_nit_dissabte_fi
+            name: Acaba
+          - type: section
+            label: Diumenge
+          - entity: input_datetime.mobil_nit_diumenge_inici
+            name: Comença
+          - entity: input_datetime.mobil_nit_diumenge_fi
+            name: Acaba
+      - type: markdown
+        content: >-
+          ### Apps de nit
+
+          En gris, bloquejada de nit; en color, es pot fer servir. El Telèfon, la Llanterna i el 112 funcionen sempre.
+      - type: grid
+        columns: 5
+        square: false
+        cards:
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_xat
+            image: /local/mobil/xat.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_camera
+            image: /local/mobil/camera.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_galeria
+            image: /local/mobil/galeria.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_fotos
+            image: /local/mobil/fotos.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_musica
+            image: /local/mobil/musica.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_videos
+            image: /local/mobil/videos.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_audiollibres
+            image: /local/mobil/audiollibres.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_sons
+            image: /local/mobil/sons.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_navegador
+            image: /local/mobil/navegador.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_rellotge
+            image: /local/mobil/rellotge.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_calculadora
+            image: /local/mobil/calculadora.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_calendari
+            image: /local/mobil/calendari.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_notes
+            image: /local/mobil/notes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_fitxers
+            image: /local/mobil/fitxers.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_dibuix
+            image: /local/mobil/dibuix.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_temps
+            image: /local/mobil/temps.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_radar
+            image: /local/mobil/radar.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_mapes
+            image: /local/mobil/mapes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_traductor
+            image: /local/mobil/traductor.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_diccionari
+            image: /local/mobil/diccionari.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_monedes
+            image: /local/mobil/monedes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_anki
+            image: /local/mobil/anki.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_escacs
+            image: /local/mobil/escacs.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_unblockjam
+            image: /local/mobil/unblockjam.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_nit_braincup
+            image: /local/mobil/braincup.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+  - type: vertical-stack
+    cards:
+      - type: entities
+        title: Mode escola
+        show_header_toggle: false
+        entities:
+          - type: section
+            label: Dilluns
+          - entity: input_boolean.mobil_escola_dia_dilluns
+            name: Hi ha escola
+          - entity: input_datetime.mobil_escola_dilluns_inici
+            name: Comença
+          - entity: input_datetime.mobil_escola_dilluns_fi
+            name: Acaba
+          - type: section
+            label: Dimarts
+          - entity: input_boolean.mobil_escola_dia_dimarts
+            name: Hi ha escola
+          - entity: input_datetime.mobil_escola_dimarts_inici
+            name: Comença
+          - entity: input_datetime.mobil_escola_dimarts_fi
+            name: Acaba
+          - type: section
+            label: Dimecres
+          - entity: input_boolean.mobil_escola_dia_dimecres
+            name: Hi ha escola
+          - entity: input_datetime.mobil_escola_dimecres_inici
+            name: Comença
+          - entity: input_datetime.mobil_escola_dimecres_fi
+            name: Acaba
+          - type: section
+            label: Dijous
+          - entity: input_boolean.mobil_escola_dia_dijous
+            name: Hi ha escola
+          - entity: input_datetime.mobil_escola_dijous_inici
+            name: Comença
+          - entity: input_datetime.mobil_escola_dijous_fi
+            name: Acaba
+          - type: section
+            label: Divendres
+          - entity: input_boolean.mobil_escola_dia_divendres
+            name: Hi ha escola
+          - entity: input_datetime.mobil_escola_divendres_inici
+            name: Comença
+          - entity: input_datetime.mobil_escola_divendres_fi
+            name: Acaba
+          - type: section
+            label: Dissabte
+          - entity: input_boolean.mobil_escola_dia_dissabte
+            name: Hi ha escola
+          - entity: input_datetime.mobil_escola_dissabte_inici
+            name: Comença
+          - entity: input_datetime.mobil_escola_dissabte_fi
+            name: Acaba
+          - type: section
+            label: Diumenge
+          - entity: input_boolean.mobil_escola_dia_diumenge
+            name: Hi ha escola
+          - entity: input_datetime.mobil_escola_diumenge_inici
+            name: Comença
+          - entity: input_datetime.mobil_escola_diumenge_fi
+            name: Acaba
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - type: section
+            label: "Festius i vacances: sense escola fins al dia (inclòs)"
+          - entity: input_datetime.mobil_sense_escola_fins
+            name: Fins al
+          - entity: script.mobil_avui_no_hi_ha_escola
+            name: Avui no hi ha escola
+      - type: markdown
+        content: >-
+          ### Apps a l'escola
+
+          En gris, bloquejada a l'escola; en color, es pot fer servir. Només pot parlar amb la família propera.
+      - type: grid
+        columns: 5
+        square: false
+        cards:
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_xat
+            image: /local/mobil/xat.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_camera
+            image: /local/mobil/camera.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_galeria
+            image: /local/mobil/galeria.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_fotos
+            image: /local/mobil/fotos.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_musica
+            image: /local/mobil/musica.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_videos
+            image: /local/mobil/videos.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_audiollibres
+            image: /local/mobil/audiollibres.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_sons
+            image: /local/mobil/sons.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_navegador
+            image: /local/mobil/navegador.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_rellotge
+            image: /local/mobil/rellotge.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_calculadora
+            image: /local/mobil/calculadora.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_calendari
+            image: /local/mobil/calendari.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_notes
+            image: /local/mobil/notes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_fitxers
+            image: /local/mobil/fitxers.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_dibuix
+            image: /local/mobil/dibuix.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_temps
+            image: /local/mobil/temps.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_radar
+            image: /local/mobil/radar.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_mapes
+            image: /local/mobil/mapes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_traductor
+            image: /local/mobil/traductor.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_diccionari
+            image: /local/mobil/diccionari.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_monedes
+            image: /local/mobil/monedes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_anki
+            image: /local/mobil/anki.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_escacs
+            image: /local/mobil/escacs.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_unblockjam
+            image: /local/mobil/unblockjam.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_escola_braincup
+            image: /local/mobil/braincup.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "off": none
+              "on": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+  - type: vertical-stack
+    cards:
+      - type: entities
+        title: Temps de joc
+        entities:
+          - entity: input_number.mobil_joc_feiners_minuts
+            name: Feiners, minuts en total (0 = gens)
+          - entity: input_number.mobil_joc_cap_setmana_minuts
+            name: Cap de setmana, minuts en total (0 = gens)
+      - type: markdown
+        content: >-
+          ### Apps que compten com a joc
+
+          En color, gasta temps de joc. Els minuts són el total entre totes.
+      - type: grid
+        columns: 5
+        square: false
+        cards:
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_xat
+            image: /local/mobil/xat.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_galeria
+            image: /local/mobil/galeria.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_fotos
+            image: /local/mobil/fotos.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_musica
+            image: /local/mobil/musica.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_videos
+            image: /local/mobil/videos.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_audiollibres
+            image: /local/mobil/audiollibres.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_sons
+            image: /local/mobil/sons.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_calendari
+            image: /local/mobil/calendari.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_notes
+            image: /local/mobil/notes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_dibuix
+            image: /local/mobil/dibuix.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_temps
+            image: /local/mobil/temps.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_radar
+            image: /local/mobil/radar.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_mapes
+            image: /local/mobil/mapes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_traductor
+            image: /local/mobil/traductor.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_diccionari
+            image: /local/mobil/diccionari.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_monedes
+            image: /local/mobil/monedes.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_anki
+            image: /local/mobil/anki.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_escacs
+            image: /local/mobil/escacs.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_unblockjam
+            image: /local/mobil/unblockjam.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+          - type: picture-entity
+            entity: input_boolean.mobil_joc_braincup
+            image: /local/mobil/braincup.svg
+            show_state: false
+            show_name: false
+            state_filter:
+              "on": none
+              "off": grayscale(100%) opacity(30%)
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+  - type: todo-list
+    title: Mòbil · família propera (també a l'escola)
+    entity: todo.mobil_propera

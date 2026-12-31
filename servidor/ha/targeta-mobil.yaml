@@ -1,4 +1,6 @@
-# Targeta del panell de HA per gestionar el mòbil (Edita el panell → Afegeix targeta → Manual).
+# Targeta del panell de HA: peticions de contacte, navegador, connexió i contactes. Les apps, els modes
+# i el temps de joc són a targeta-mobil-modes.yaml.
+# Per gestionar el mòbil (Edita el panell → Afegeix targeta → Manual).
 type: vertical-stack
 cards:
   - type: markdown
@@ -22,8 +24,19 @@ cards:
           content: >-
             {% set p = states('input_text.mobil_peticio_1').split('|') %}
             **{{ p[0] }}** vol afegir el número **{{ p[1] if p | length > 1 else '' }}**
+
+            {{ '«' ~ p[2] ~ '»' if p | length > 2 and p[2] else '' }}
         - type: horizontal-stack
           cards:
+            - type: button
+              name: Propera
+              icon: mdi:heart
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 1
+                  decisio: propera
             - type: button
               name: Família
               icon: mdi:home-heart
@@ -68,8 +81,19 @@ cards:
           content: >-
             {% set p = states('input_text.mobil_peticio_2').split('|') %}
             **{{ p[0] }}** vol afegir el número **{{ p[1] if p | length > 1 else '' }}**
+
+            {{ '«' ~ p[2] ~ '»' if p | length > 2 and p[2] else '' }}
         - type: horizontal-stack
           cards:
+            - type: button
+              name: Propera
+              icon: mdi:heart
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 2
+                  decisio: propera
             - type: button
               name: Família
               icon: mdi:home-heart
@@ -114,8 +138,19 @@ cards:
           content: >-
             {% set p = states('input_text.mobil_peticio_3').split('|') %}
             **{{ p[0] }}** vol afegir el número **{{ p[1] if p | length > 1 else '' }}**
+
+            {{ '«' ~ p[2] ~ '»' if p | length > 2 and p[2] else '' }}
         - type: horizontal-stack
           cards:
+            - type: button
+              name: Propera
+              icon: mdi:heart
+              tap_action:
+                action: perform-action
+                perform_action: script.mobil_resoldre_peticio
+                data:
+                  posicio: 3
+                  decisio: propera
             - type: button
               name: Família
               icon: mdi:home-heart
@@ -145,58 +180,6 @@ cards:
                   decisio: denegar
                 confirmation:
                   text: Segur que vols denegar aquest contacte?
-  - type: entities
-    title: Mòbil · mode nit
-    entities:
-      - entity: input_datetime.mode_nit_inici
-        name: Comença a les
-      - entity: input_datetime.mode_nit_fi
-        name: Acaba a les
-  - type: entities
-    title: Mòbil · apps
-    entities:
-      - type: section
-        label: Apagada / Només de dia / Sempre (també en mode nit)
-      - entity: input_select.mobil_app_rellotge
-        name: Rellotge
-      - entity: input_select.mobil_app_calculadora
-        name: Calculadora
-      - entity: input_select.mobil_app_camera
-        name: Càmera
-      - entity: input_select.mobil_app_musica
-        name: Música
-      - entity: input_select.mobil_app_xat
-        name: Xat
-      - entity: input_select.mobil_app_calendari
-        name: Calendari
-      - entity: input_select.mobil_app_notes
-        name: Notes
-      - entity: input_select.mobil_app_galeria
-        name: Galeria
-      - entity: input_select.mobil_app_fitxers
-        name: Fitxers
-      - entity: input_select.mobil_app_fotos
-        name: Fotos (Immich)
-      - entity: input_select.mobil_app_videos
-        name: Vídeos (VLC)
-      - entity: input_select.mobil_app_audiollibres
-        name: Audiollibres
-      - entity: input_select.mobil_app_dibuix
-        name: Dibuix
-      - entity: input_select.mobil_app_braincup
-        name: Braincup
-      - entity: input_select.mobil_app_temps
-        name: El temps
-      - entity: input_select.mobil_app_traductor
-        name: Traductor
-      - entity: input_select.mobil_app_mapes
-        name: Mapes
-      - entity: input_select.mobil_app_anki
-        name: AnkiDroid
-      - type: section
-        label: Navegador (té el seu propi horari, més avall)
-      - entity: input_boolean.mobil_app_navegador
-        name: Navegador
   - type: entities
     title: Mòbil · navegador
     entities:

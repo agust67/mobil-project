@@ -3,6 +3,8 @@ package cat.casa.llancador
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
 
 /**
@@ -13,7 +15,6 @@ import java.time.LocalTime
 data class AppExtra(
     val paquet: String,
     val nom: String,
-    val deNit: Boolean = false,
     val apk: String? = null,
     val sha256: String? = null,
     /** Fals per a apps que han d'estar instal·lades però sense casella a l'inici (p. ex. Tailscale). */
@@ -33,14 +34,11 @@ data class FranjaNavegador(val inici: LocalTime, val fi: LocalTime, val minuts: 
  */
 data class Navegador(val paquet: String, val feiners: FranjaNavegador?, val capDeSetmana: FranjaNavegador?)
 
-/** Un contacte al qual el nen pot trucar. El grup serveix per al mode nit. */
-data class Contacte(val nom: String, val telefon: String, val grup: String = "familia")
+/** Temps de joc: les [apps] (paquets) comparteixen uns minuts al dia, en total (0 = gens). */
+data class TempsJoc(val apps: Set<String>, val minutsFeiners: Int, val minutsCapDeSetmana: Int)
 
-/**
- * Horari del mode nit. Si l'inici és més tard que la fi (21:00 → 07:00),
- * el mode nit passa per mitjanit.
- */
-data class HorariNit(val inici: LocalTime, val fi: LocalTime, val grupsPermesos: Set<String>)
+/** Un contacte al qual el nen pot trucar. El grup (propera, familia, amics) serveix per als modes. */
+data class Contacte(val nom: String, val telefon: String, val grup: String = "familia")
 
 /**
  * Configuració del llançador.
@@ -52,8 +50,8 @@ data class Configuracio(
     val contactes: List<Contacte>,
     /** Apps que surten a l'inici, per ordre: telefon, llanterna, rellotge, calculadora, camera. */
     val apps: List<String>,
-    /** Mode nit, o null si no n'hi ha. */
-    val modeNit: HorariNit?,
+    /** Modes amb horari (nit, escola). */
+    val modes: List<Mode> = emptyList(),
     /** Adreça on s'envien les peticions de contactes nous (webhook de HA), o null si no n'hi ha. */
     val peticionsUrl: String? = null,
     /** Altres apps permeses (per nom de paquet), triades des de HA. */
@@ -64,11 +62,8 @@ data class Configuracio(
     val navegador: Navegador? = null,
     /** Fons de pantalla aprovats que el nen pot triar (adreces d'imatges del servidor de casa). */
     val fons: List<String> = emptyList(),
-    /**
-     * Apps integrades (de [apps]) que també es poden fer servir de nit, triades des de HA.
-     * Null si el servidor no ho diu (configuració antiga): llavors val el que porta el Llançador.
-     */
-    val appsNit: Set<String>? = null,
+    /** Límit diari de temps de joc, o null si no n'hi ha. */
+    val joc: TempsJoc? = null,
     /**
      * Barra fixa de baix de l'inici (com el Dock de l'iPhone), triada des de HA: fins a 4 apps,
      * cadascuna amb la clau d'una app integrada (telefon, camera, com_funciona…) o el paquet
@@ -100,7 +95,7 @@ data class Configuracio(
                 val text = context.assets.open(FITXER).bufferedReader().use { it.readText() }
                 desdeJson(text)
             } catch (e: Exception) {
-                Configuracio(contactes = emptyList(), apps = APPS_PER_DEFECTE, modeNit = null)
+                Configuracio(contactes = emptyList(), apps = APPS_PER_DEFECTE)
             }
         }
 
@@ -126,15 +121,6 @@ data class Configuracio(
 
             val apps = arrel.optJSONArray("apps")?.let { textos(it) } ?: APPS_PER_DEFECTE
 
-            val modeNit = arrel.optJSONObject("mode_nit")?.let { nit ->
-                HorariNit(
-                    inici = LocalTime.parse(nit.getString("inici")),
-                    fi = LocalTime.parse(nit.getString("fi")),
-                    grupsPermesos = nit.optJSONArray("grups_permesos")?.let { textos(it).toSet() }
-                        ?: setOf("familia")
-                )
-            }
-
             val peticionsUrl = arrel.optString("peticions_url").takeIf { it.isNotBlank() }
 
             val appsExtra = buildList {
@@ -148,7 +134,6 @@ data class Configuracio(
                             AppExtra(
                                 paquet = paquet,
                                 nom = element.optString("nom", paquet),
-                                deNit = element.optBoolean("nit", false),
                                 apk = element.optString("apk").takeIf { it.isNotBlank() },
                                 sha256 = element.optString("sha256").takeIf { it.isNotBlank() },
                                 casella = element.optBoolean("casella", true)
@@ -173,12 +158,82 @@ data class Configuracio(
             val fons = arrel.optJSONArray("fons")?.let { textos(it) }
                 ?.filter { it.startsWith("http") } ?: emptyList()
 
-            val appsNit = arrel.optJSONArray("apps_nit")?.let { textos(it).toSet() }
+            val modes = arrel.optJSONArray("modes")?.let { llista ->
+                (0 until llista.length()).map { mode(llista.getJSONObject(it)) }
+            } ?: listOfNotNull(modeNitAntic(arrel))
+
+            val joc = arrel.optJSONObject("joc")?.let { j ->
+                TempsJoc(
+                    apps = j.optJSONArray("apps")?.let { textos(it).toSet() } ?: emptySet(),
+                    minutsFeiners = j.optInt("feiners", 0),
+                    minutsCapDeSetmana = j.optInt("cap_setmana", 0)
+                )
+            }?.takeIf { it.apps.isNotEmpty() }
 
             val barra = arrel.optJSONArray("barra")?.let { textos(it) }
                 ?.filter { it.isNotBlank() }?.distinct()?.take(4)?.takeIf { it.isNotEmpty() }
 
-            return Configuracio(contactes, apps, modeNit, peticionsUrl, appsExtra, vpn, navegador, fons, appsNit, barra)
+            return Configuracio(
+                contactes = contactes,
+                apps = apps,
+                modes = modes,
+                peticionsUrl = peticionsUrl,
+                appsExtra = appsExtra,
+                vpn = vpn,
+                navegador = navegador,
+                fons = fons,
+                joc = joc,
+                barra = barra
+            )
+        }
+
+        /**
+         * Un mode amb horari. Les franges van per dia: "1" (dilluns) … "7" (diumenge).
+         * Un dia sense franja no té mode.
+         */
+        private fun mode(objecte: JSONObject): Mode {
+            val dies = objecte.optJSONObject("franges")
+            val franges = DayOfWeek.entries.mapNotNull { dia ->
+                dies?.optJSONObject(dia.value.toString())?.let { f ->
+                    dia to Franja(LocalTime.parse(f.getString("inici")), LocalTime.parse(f.getString("fi")))
+                }
+            }.toMap()
+            return Mode(
+                id = objecte.getString("id"),
+                nom = objecte.getString("nom"),
+                franges = franges,
+                appsBloquejades = objecte.optJSONArray("apps_bloquejades")?.let { textos(it).toSet() } ?: emptySet(),
+                grupsPermesos = objecte.optJSONArray("grups_permesos")?.let { textos(it).toSet() } ?: emptySet(),
+                senseFins = objecte.optString("sense_fins").takeIf { it.isNotBlank() }?.let { LocalDate.parse(it) }
+            )
+        }
+
+        /**
+         * Mode nit de les configuracions antigues (sense "modes"): el mateix horari cada dia,
+         * i bloquejades les apps que no porten "nit": true (o no són a "apps_nit").
+         */
+        private fun modeNitAntic(arrel: JSONObject): Mode? {
+            val nit = arrel.optJSONObject("mode_nit") ?: return null
+            val franja = Franja(LocalTime.parse(nit.getString("inici")), LocalTime.parse(nit.getString("fi")))
+            val extres = arrel.optJSONArray("apps_extra")
+            val bloquejades = buildSet {
+                if (extres != null) {
+                    for (i in 0 until extres.length()) {
+                        val app = extres.getJSONObject(i)
+                        if (!app.optBoolean("nit", false)) add(app.optString("paquet"))
+                    }
+                }
+                val deNit = arrel.optJSONArray("apps_nit")?.let { textos(it) }
+                    ?: listOf("telefon", "llanterna", "rellotge")
+                addAll(listOf("rellotge", "calculadora", "camera").filter { it !in deNit })
+            }
+            return Mode(
+                id = Mode.NIT,
+                nom = "Mode nit",
+                franges = DayOfWeek.entries.associateWith { franja },
+                appsBloquejades = bloquejades,
+                grupsPermesos = nit.optJSONArray("grups_permesos")?.let { textos(it).toSet() } ?: setOf("familia")
+            )
         }
 
         /** Una franja del navegador, o null si no n'hi ha o té 0 minuts. */

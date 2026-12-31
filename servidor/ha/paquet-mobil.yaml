@@ -85,6 +85,7 @@ input_boolean:
     name: Mòbil · app Fitxers
     icon: mdi:folder
 
+# SUBSTITUÏTS per mobil_modes.yaml (01/2027): només calen per a script.mobil_passar_a_modes.
 # Cada app: Apagada (no surt al mòbil), Només de dia (s'amaga en mode nit) o Sempre.
 input_select:
   mobil_app_rellotge:

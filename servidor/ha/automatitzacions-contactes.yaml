@@ -3,14 +3,14 @@
 # Cal crear-ne dues: enganxar cada bloc en una automatització diferent.
 # AQUI_EL_WEBHOOK: l'identificador que hi ha a peticions_url de /etc/gestio-mobil/base.json (LXC 108),
 # la part que va després de /api/webhook/. No es desa al repo.
-# Necessiten: input_text.mobil_peticio_1/2/3 (peticions pendents, «Nom|600000000»)
+# Necessiten: input_text.mobil_peticio_1/2/3 (peticions pendents, «Nom|600000000|qui és»)
 # i l'script script.mobil_resoldre_peticio (script-resoldre-peticio.yaml).
 
-# --- 1. Petició: el mòbil envia {"nom", "telefon"} → queda pendent al panell i avisa ---
+# --- 1. Petició: el mòbil envia {"nom", "telefon", "descripcio"} → queda pendent al panell i avisa ---
 alias: Mòbil · petició de contacte nou
 description: >-
   El nen proposa un contacte; queda a «Peticions pendents» del panell i avisa a l'iPhone.
-  Tocar l'avís obre el panell; prémer-lo una estona mostra Família / Amic / Denegar.
+  Tocar l'avís obre el panell; prémer-lo una estona mostra Propera / Família / Amic / Denegar.
 mode: queued
 triggers:
   - trigger: webhook
@@ -23,6 +23,8 @@ variables:
   # i les comprovacions fan servir | string.
   nom: "{{ (trigger.json.nom | default('') | string | regex_replace('[:|\\n]', ''))[:30] | trim }}"
   telefon: "{{ trigger.json.telefon | default('') | string | regex_replace('[^0-9+]', '') | regex_replace('^(\\+|00)34', '') }}"
+  # Qui és (els mòbils amb un Llançador antic no l'envien).
+  descripcio: "{{ (trigger.json.descripcio | default('') | string | regex_replace('[|\\s]+', ' '))[:55] | trim }}"
   # Primera posició lliure (1, 2 o 3), o 0 si n'hi ha 3 de pendents.
   posicio: >-
     {% set ns = namespace(p=0) %}
@@ -36,7 +38,7 @@ variables:
   repetida: >-
     {% set ns = namespace(r=false) %}
     {% for i in [1, 2, 3] %}
-      {% if states('input_text.mobil_peticio_' ~ i).endswith('|' ~ (telefon | string)) %}
+      {% if (states('input_text.mobil_peticio_' ~ i) ~ '||').split('|')[1] == (telefon | string) %}
         {% set ns.r = true %}
       {% endif %}
     {% endfor %}
@@ -51,16 +53,19 @@ actions:
     target:
       entity_id: "input_text.mobil_peticio_{{ posicio | int }}"
     data:
-      value: "{{ nom }}|{{ telefon }}"
+      # Retallat al que hi cap (100 lletres, si no s'ha canviat).
+      value: "{{ (nom ~ '|' ~ telefon ~ '|' ~ descripcio)[:state_attr('input_text.mobil_peticio_' ~ (posicio | int), 'max') | int(100)] }}"
   - action: notify.mobile_app_phone_agusti
     data:
       title: Mòbil · contacte nou
-      message: "Vol afegir {{ nom }} ({{ telefon }}). Toca per respondre."
+      message: "Vol afegir {{ nom }} ({{ telefon }}){{ ': ' ~ descripcio if descripcio | string | length > 0 else '' }}. Toca per respondre."
       data:
         tag: "mobil_peticio_{{ telefon }}"
         url: /dashboard-mobil/0
         clickAction: /dashboard-mobil/0
         actions:
+          - action: "MOBIL_PROPERA::{{ nom }}::{{ telefon }}"
+            title: Família propera
           - action: "MOBIL_FAMILIA::{{ nom }}::{{ telefon }}"
             title: Família
           - action: "MOBIL_AMIC::{{ nom }}::{{ telefon }}"
@@ -73,12 +78,12 @@ actions:
       notification_id: "mobil_peticio_{{ telefon }}"
       title: Mòbil · contacte nou pendent
       message: >-
-        Vol afegir {{ nom }} ({{ telefon }}). Respon-la al panell del mòbil,
-        a «Peticions pendents», amb Família, Amic o Denegar.
+        Vol afegir {{ nom }} ({{ telefon }}){{ ': ' ~ descripcio if descripcio | string | length > 0 else '' }}.
+        Respon-la al panell del mòbil, a «Peticions pendents», amb Propera, Família, Amic o Denegar.
 
 # --- 2. Resposta des dels botons de la notificació de l'iPhone ---
 alias: Mòbil · resposta a petició de contacte
-description: Botons Família / Amic / Denegar de la notificació → script.mobil_resoldre_peticio.
+description: Botons Propera / Família / Amic / Denegar de la notificació → script.mobil_resoldre_peticio.
 mode: queued
 triggers:
   - trigger: event
@@ -89,13 +94,13 @@ conditions:
 variables:
   parts: "{{ (trigger.event.data.action ~ '::::').split('::') }}"
   decisio: >-
-    {{ {'MOBIL_FAMILIA': 'familia', 'MOBIL_AMIC': 'amic'}.get(parts[0], 'denegar') }}
+    {{ {'MOBIL_PROPERA': 'propera', 'MOBIL_FAMILIA': 'familia', 'MOBIL_AMIC': 'amic'}.get(parts[0], 'denegar') }}
   telefon: "{{ parts[2] | string }}"
   # Posició on hi ha aquesta petició (0 si ja s'ha resolt des del panell).
   posicio: >-
     {% set ns = namespace(p=0) %}
     {% for i in [1, 2, 3] %}
-      {% if states('input_text.mobil_peticio_' ~ i).endswith('|' ~ telefon) %}
+      {% if (states('input_text.mobil_peticio_' ~ i) ~ '||').split('|')[1] == (telefon | string) %}
         {% set ns.p = i %}
       {% endif %}
     {% endfor %}

@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Prepara les icones de les apps per al panell de HA, a /var/www/mobil/apks/icones-ha.tar.gz.
+
+Les de F-Droid surten de la pàgina de cada app; les del sistema i les del Llançador, dels SVG
+de /root/icones (repositori: servidor/ha/icones). Cada fitxer porta la icona i el nom a sota,
+perquè la targeta de HA només hagi de mostrar una imatge. HA se les baixa amb script.mobil_baixar_icones.
+Es fa a mà, i només cal repetir-ho quan s'afegeix una app al catàleg.
+"""
+import base64
+import html
+import io
+import json
+import os
+import re
+import sys
+import tarfile
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+CONF = Path(os.environ.get("MOBIL_CONF", "/etc/gestio-mobil"))
+WEB = Path(os.environ.get("MOBIL_WEB", "/var/www/mobil"))
+SVG = Path(os.environ.get("MOBIL_ICONES", "/root/icones"))
+# Apps integrades del Llançador (al catàleg poden no portar nom).
+NOMS = {"rellotge": "Rellotge", "calculadora": "Calculadora", "camera": "Càmera"}
+FDROID = os.environ.get("FDROID_URL", "https://f-droid.org")
+
+
+def baixar(adreca):
+    peticio = urllib.request.Request(adreca, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(peticio, timeout=30) as resposta:
+        return resposta.read()
+
+
+def icona_fdroid(paquet):
+    pagina = baixar(f"{FDROID}/en/packages/{paquet}/").decode()
+    etiqueta = re.search(r'<img[^>]*class="[^"]*package-icon[^"]*"[^>]*>', pagina)
+    adreca = etiqueta and re.search(r'src="([^"]+)"', etiqueta[0])
+    if not adreca:
+        raise ValueError("la pàgina no porta icona")
+    dades = baixar(urllib.parse.urljoin(FDROID, html.unescape(adreca[1])))
+    if not dades.startswith(b"\x89PNG"):
+        raise ValueError("la icona no és un PNG")
+    return dades
+
+
+def amb_nom(dades, tipus, nom):
+    """SVG amb la icona i, a sota, el nom (en gris mitjà: es llegeix amb tema clar i fosc)."""
+    imatge = base64.b64encode(dades).decode()
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="240" height="250" viewBox="0 0 240 250">
+<clipPath id="c"><rect x="36" y="16" width="168" height="168" rx="40"/></clipPath>
+<image clip-path="url(#c)" x="36" y="16" width="168" height="168" href="data:{tipus};base64,{imatge}"/>
+<text x="120" y="226" text-anchor="middle" font-family="Roboto, system-ui, sans-serif" font-size="{34 if len(nom) < 12 else 30}" fill="#8a8f98">{html.escape(nom)}</text>
+</svg>
+""".encode()
+
+
+def main():
+    cataleg = json.loads((CONF / "base.json").read_text())["cataleg"]
+    icones, falten = {}, []
+    for app in cataleg:
+        if app.get("sempre"):
+            continue
+        svg = SVG / f"{app['id']}.svg"
+        try:
+            dades, tipus = ((svg.read_bytes(), "image/svg+xml") if svg.exists()
+                            else (icona_fdroid(app["paquet"]), "image/png"))
+            icones[f"{app['id']}.svg"] = amb_nom(dades, tipus, app.get("nom") or NOMS[app["id"]])
+        except (OSError, ValueError) as error:
+            falten.append(f"{app['id']} ({error})")
+    desti = WEB / "apks" / "icones-ha.tar.gz"
+    nou = desti.with_suffix(".nou")
+    with tarfile.open(nou, "w:gz") as paquet:
+        for nom, dades in sorted(icones.items()):
+            info = tarfile.TarInfo(nom)
+            info.size, info.mode = len(dades), 0o644
+            paquet.addfile(info, io.BytesIO(dades))
+    nou.chmod(0o644)
+    nou.replace(desti)
+    print(f"{len(icones)} icones a {desti}")
+    if falten:
+        print("Falten:", ", ".join(falten))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

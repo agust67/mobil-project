@@ -14,8 +14,8 @@ data class ContactePendent(val nom: String, val telefon: String, val enviat: Lon
 /**
  * Peticions de contactes nous.
  *
- * El nen proposa un nom i un número; s'envia a HA (webhook), que ho notifica
- * als pares amb els botons Família / Amic / Denegar. Si l'autoritzen, HA l'afegeix
+ * El nen proposa un nom, un número i qui és aquesta persona; s'envia a HA (webhook), que ho notifica
+ * als pares amb els botons Propera / Família / Amic / Denegar. Si l'autoritzen, HA l'afegeix
  * a la llista i arriba al mòbil amb la configuració.
  *
  * Mentrestant, el contacte surt com a «pendent». Desapareix quan ja és a la
@@ -25,6 +25,9 @@ object PeticionsContacte {
 
     /** Com a molt, aquestes peticions alhora (perquè no s'omplin els avisos dels pares). */
     const val MAXIM_PENDENTS = 3
+
+    /** Lletres de «Qui és?»: a HA tota la petició ha de cabre en un text de 100. */
+    const val MAXIM_DESCRIPCIO = 55
 
     private const val CADUCITAT_MS = 24L * 60 * 60 * 1000
     private const val TEMPS_ESPERA_MS = 10_000
@@ -59,7 +62,14 @@ object PeticionsContacte {
      * Envia la petició a HA. [alAcabar] es crida des d'un fil de fons:
      * true si HA l'ha rebuda (llavors queda com a pendent).
      */
-    fun enviar(context: Context, url: String, nom: String, telefon: String, alAcabar: (Boolean) -> Unit) {
+    fun enviar(
+        context: Context,
+        url: String,
+        nom: String,
+        telefon: String,
+        descripcio: String,
+        alAcabar: (Boolean) -> Unit
+    ) {
         val app = context.applicationContext
         thread(name = "peticio-contacte") {
             val ok = try {
@@ -70,7 +80,11 @@ object PeticionsContacte {
                     connexio.requestMethod = "POST"
                     connexio.doOutput = true
                     connexio.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    val cos = JSONObject().put("nom", nom).put("telefon", telefon).toString()
+                    val cos = JSONObject()
+                        .put("nom", nom)
+                        .put("telefon", telefon)
+                        .put("descripcio", descripcio)
+                        .toString()
                     connexio.outputStream.use { it.write(cos.toByteArray(Charsets.UTF_8)) }
                     connexio.responseCode in 200..299
                 } finally {

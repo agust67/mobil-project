@@ -10,7 +10,7 @@ import android.content.Intent
  * Revisions que es fan encara que el Llançador no sigui a la pantalla.
  *
  * - [aplicarTot]: aplica les normes de la configuració que tenim (apps permeses, instal·lacions,
- *   VPN i alarmes del navegador i del mode nit). Si s'acaba d'amagar alguna app (p. ex. ha
+ *   VPN i alarmes del navegador, dels jocs i dels modes). Si s'acaba d'amagar alguna app (p. ex. ha
  *   començat el mode nit mentre el nen la feia servir), torna a l'inici: amagar una app no la
  *   tanca si està oberta.
  * - Cada 15 minuts ([RevisioPeriodica]): baixa la configuració de casa i ho torna a aplicar.
