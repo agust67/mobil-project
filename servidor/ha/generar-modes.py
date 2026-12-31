@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Genera paquet-mobil-modes.yaml, targeta-mobil-modes.yaml i les icones SVG.
 
-Si s'afegeix una app: afegir-la a APPS, executar-ho i copiar els fitxers a HA.
+Les apps noves NO van aquí: s'afegeixen amb afegir-app al LXC 108 i la targeta en crea els interruptors.
 Ús: python3 servidor/ha/generar-modes.py
 """
 import re
@@ -29,7 +29,9 @@ NO_JOC = ["rellotge", "calculadora", "camera", "navegador", "fitxers"]
 DIES = ["dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte", "diumenge"]
 FEINERS = DIES[:5]
 # Icones pròpies (SVG): drawables del Llançador, i dues de dibuixades aquí.
-DEL_LLANCADOR = ["rellotge", "calculadora", "camera"]
+# id → nom dels drawables (ic_<nom>, fons_icona_<nom>).
+DEL_LLANCADOR = {"rellotge": "rellotge", "calculadora": "calculadora", "camera": "camera",
+                 "llanterna": "llanterna", "fons": "fons", "com_funciona": "ajuda"}
 PROPIES = {
     "navegador": ("#5AC8B8", "#0B7A75", "M12,2a10,10 0,1 0,0 20a10,10 0,1 0,0 -20zM18.9,8h-2.95c-0.32,-1.25 -0.78,-2.45 -1.38,-3.56 "
                   "1.84,0.63 3.37,1.91 4.33,3.56zM12,4.04c0.83,1.2 1.48,2.53 1.91,3.96h-3.82c0.43,-1.43 1.08,-2.76 1.91,-3.96z"
@@ -53,10 +55,10 @@ def svg(dalt, baix, cami):
 
 
 def icones():
-    for app in DEL_LLANCADOR:
-        fons = (DRAWABLE / f"fons_icona_{app}.xml").read_text()
+    for app, dibuix in DEL_LLANCADOR.items():
+        fons = (DRAWABLE / f"fons_icona_{dibuix}.xml").read_text()
         dalt, baix = (re.search(rf'{c}Color="#FF(\w+)"', fons)[1] for c in ("start", "end"))
-        cami = re.search(r'pathData="([^"]+)"', (DRAWABLE / f"ic_{app}.xml").read_text())[1]
+        cami = re.search(r'pathData="([^"]+)"', (DRAWABLE / f"ic_{dibuix}.xml").read_text())[1]
         yield app, svg("#" + dalt, "#" + baix, cami)
     for app, (dalt, baix, cami) in PROPIES.items():
         yield app, svg(dalt, baix, cami)
@@ -105,6 +107,32 @@ def paquet():
     has_date: true
     has_time: false
     icon: mdi:beach
+  # El dia que s'ha dit que és festiu amb switch.mobil_avui_es_festiu. L'endemà deixa de comptar sol.
+  mobil_festiu:
+    name: Mòbil · dia festiu
+    has_date: true
+    has_time: false
+    icon: mdi:party-popper
+
+template:
+  - switch:
+      - name: Mòbil · avui és festiu
+        default_entity_id: switch.mobil_avui_es_festiu
+        unique_id: mobil_avui_es_festiu
+        icon: mdi:party-popper
+        state: "{{ states('input_datetime.mobil_festiu') == now().strftime('%Y-%m-%d') }}"
+        turn_on:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.mobil_festiu
+            data:
+              date: "{{ now().strftime('%Y-%m-%d') }}"
+        turn_off:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.mobil_festiu
+            data:
+              date: "2000-01-01"
 
 input_number:
 """
@@ -133,20 +161,6 @@ script:
         then:
           - stop: "No s'han pogut baixar les icones: {{{{ resultat.stderr }}}}"
             error: true
-
-  mobil_avui_no_hi_ha_escola:
-    alias: Mòbil · avui no hi ha escola
-    icon: mdi:beach
-    mode: single
-    sequence:
-      # Si ja hi ha unes vacances més llargues posades, no les escurça.
-      - condition: template
-        value_template: "{{{{ states('input_datetime.mobil_sense_escola_fins') < now().strftime('%Y-%m-%d') }}}}"
-      - action: input_datetime.set_datetime
-        target:
-          entity_id: input_datetime.mobil_sense_escola_fins
-        data:
-          date: "{{{{ now().strftime('%Y-%m-%d') }}}}"
 
   # Fer-lo servir UNA vegada, en instal·lar aquest paquet: passa els selectors vells
   # (Apagada / Només de dia / Sempre) i l'horari de nit als interruptors nous.
@@ -216,22 +230,10 @@ script:
     return s
 
 
-def graella(prefix, apps):
-    # A tot arreu, gris vol dir «no es pot fer servir»: als modes, l'interruptor encès la bloqueja.
-    gris, color = ("on", "off") if prefix in ("nit", "escola") else ("off", "on")
-    s = "      - type: grid\n        columns: 5\n        square: false\n        cards:\n"
-    for app in apps:
-        # La imatge ja porta el nom a sota (preparar-icones). El filtre la pinta grisa.
-        s += (f"          - type: picture-entity\n            entity: input_boolean.mobil_{prefix}_{app}\n"
-              f"            image: /local/mobil/{app}.svg\n"
-              "            show_state: false\n            show_name: false\n"
-              f"            state_filter:\n              \"{color}\": none\n              \"{gris}\": grayscale(100%) opacity(30%)\n"
-              "            tap_action:\n              action: toggle\n            hold_action:\n              action: more-info\n")
-    return s
-
-
-def text(contingut):
-    return f"      - type: markdown\n        content: >-\n          {contingut}\n"
+def graella(mode, titol, explicacio):
+    """Les icones les pinta mobil-apps-card.js, amb la llista d'apps que ve del LXC 108 (cataleg.json)."""
+    return (f"      - type: custom:mobil-apps-card\n        mode: {mode}\n        title: {titol}\n"
+            f"        text: {explicacio}\n")
 
 
 def horari(mode, titol, des_de, hores, color, amb_dies=False):
@@ -257,26 +259,26 @@ cards:
   - type: vertical-stack
     cards:
 """
-    s += text("## Apps activades\n\n          Toca una icona per activar-la o desactivar-la. En gris, no surt al mòbil.")
-    s += graella("activa", APPS)
+    s += graella("activa", "Apps activades", "Toca una icona per activar-la o desactivar-la. En gris, no surt al mòbil.")
     s += "  - type: vertical-stack\n    cards:\n"
     s += horari("nit", "Mode nit", 12, 24, "#5c6bc0")
-    s += text("### Apps de nit\n\n          En gris, bloquejada de nit; en color, es pot fer servir. El Telèfon, la Llanterna i el 112 funcionen sempre.")
-    s += graella("nit", APPS)
+    s += graella("nit", "Apps de nit", "En gris, bloquejada de nit; en color, es pot fer servir. El Telèfon i el 112 funcionen sempre.")
     s += "  - type: vertical-stack\n    cards:\n"
     s += horari("escola", "Mode escola", 7, 12, "#00897b", amb_dies=True)
     s += """      - type: entities
         show_header_toggle: false
         entities:
           - type: section
-            label: "Festius i vacances: sense escola fins al dia (inclòs)"
+            label: Festius
+          - entity: switch.mobil_avui_es_festiu
+            name: Avui és festiu
+          - type: section
+            label: "Vacances: sense escola fins al dia (inclòs)"
           - entity: input_datetime.mobil_sense_escola_fins
             name: Fins al
-          - entity: script.mobil_avui_no_hi_ha_escola
-            name: Avui no hi ha escola
 """
-    s += text("### Apps a l'escola\n\n          En gris, bloquejada a l'escola; en color, es pot fer servir. Només pot parlar amb la família propera.")
-    s += graella("escola", APPS)
+    s += graella("escola", "Apps a l'escola",
+                 "En gris, bloquejada a l'escola; en color, es pot fer servir. Només pot parlar amb la família propera.")
     s += """  - type: vertical-stack
     cards:
       - type: entities
@@ -287,8 +289,7 @@ cards:
           - entity: input_number.mobil_joc_cap_setmana_minuts
             name: Cap de setmana, minuts en total (0 = gens)
 """
-    s += text("### Apps que compten com a joc\n\n          En color, gasta temps de joc. Els minuts són el total entre totes.")
-    s += graella("joc", [a for a in APPS if a not in NO_JOC])
+    s += graella("joc", "Apps que compten com a joc", "En color, gasta temps de joc. Els minuts són el total entre totes.")
     s += """  - type: todo-list
     title: Mòbil · família propera (també a l'escola)
     entity: todo.mobil_propera

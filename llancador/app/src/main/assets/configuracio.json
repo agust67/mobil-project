@@ -4,7 +4,7 @@
     { "nom": "Nom2", "telefon": "+34600000002", "grup": "familia" },
     { "nom": "Nom3", "telefon": "+34600000003", "grup": "amics" }
   ],
-  "apps": ["telefon", "llanterna", "rellotge", "calculadora", "camera"],
+  "apps": ["telefon", "llanterna", "rellotge", "calculadora", "camera", "com_funciona", "fons"],
   "mode_nit": {
     "inici": "21:00",
     "fi": "07:00",

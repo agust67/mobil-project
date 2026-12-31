@@ -52,6 +52,17 @@ class FonsActivity : AppCompatActivity() {
         carregar()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Si ha quedat oberta i ara un mode la bloqueja (o l'han desactivat), torna a l'inici.
+        if (!permesa()) finish()
+    }
+
+    private fun permesa(): Boolean {
+        val config = Configuracio.llegir(this)
+        return CLAU in config.apps && !Normes.appBloquejada(config, CLAU)
+    }
+
     /** Marca on es posarà el fons: inici o pantalla bloquejada. */
     private fun triarDesti(bloqueig: Boolean) {
         perBloqueig = bloqueig
@@ -107,6 +118,10 @@ class FonsActivity : AppCompatActivity() {
     }
 
     private fun triar(fitxer: File) {
+        if (!permesa()) {
+            finish()
+            return
+        }
         val app = applicationContext
         val bloqueig = perBloqueig
         Thread {
@@ -120,5 +135,8 @@ class FonsActivity : AppCompatActivity() {
 
     private companion object {
         const val COLUMNES = 3
+
+        /** Com s'anomena aquesta app a la configuració. */
+        const val CLAU = "fons"
     }
 }

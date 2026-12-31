@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Afegeix apps de F-Droid al mòbil. S'executa al LXC 108:
+
+    afegir-app org.exemple.app="Nom que es veurà" org.exemple.altra="Una altra"
+    afegir-app --joc org.exemple.joc="Un joc"
+
+--joc: les apps d'aquesta ordre comptaran com a temps de joc. Es pot posar l'adreça de la pàgina de
+F-Droid en lloc del paquet. Per a cada app: baixa l'APK bo per al mòbil, l'apunta al catàleg
+(/etc/gestio-mobil/base.json, amb còpia .bak abans) i en prepara la icona. No surt al mòbil fins que
+s'activa al panell de HA: «Carrega les apps noves» i tocar la icona amb el «+».
+"""
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unicodedata
+import zipfile
+from pathlib import Path
+
+CONF = Path(os.environ.get("MOBIL_CONF", "/etc/gestio-mobil"))
+WEB = Path(os.environ.get("MOBIL_WEB", "/var/www/mobil"))
+BASE = CONF / "base.json"
+AQUI = Path(__file__).resolve().parent
+
+
+def identificador(nom, ocupats):
+    """«El meu joc» → «elmeujoc»; si ja hi és, «elmeujoc2»."""
+    pla = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().lower()
+    arrel = re.sub(r"[^a-z0-9]", "", pla) or "app"
+    candidat, n = arrel, 1
+    while candidat in ocupats:
+        n += 1
+        candidat = f"{arrel}{n}"
+    return candidat
+
+
+def desar(base):
+    """Canvia base.json de cop, amb el mateix propietari i permisos (porta l'adreça secreta)."""
+    info = BASE.stat()
+    descriptor, nou = tempfile.mkstemp(prefix=".base.", dir=CONF)
+    with os.fdopen(descriptor, "w") as fitxer:
+        fitxer.write(json.dumps(base, ensure_ascii=False, indent=2) + "\n")
+    os.chmod(nou, info.st_mode & 0o777)
+    os.chown(nou, info.st_uid, info.st_gid)
+    os.replace(nou, BASE)
+
+
+def fa_servir_internet(apk):
+    """El manifest de l'APK és binari, però els noms dels permisos s'hi troben tal qual."""
+    manifest = zipfile.ZipFile(apk).read("AndroidManifest.xml")
+    permis = "android.permission.INTERNET"
+    return permis.encode() in manifest or permis.encode("utf-16-le") in manifest
+
+
+def afegir(paquet, nom, joc):
+    """Torna una línia amb el que ha passat i si l'app s'ha afegit."""
+    base = json.loads(BASE.read_text())
+    cataleg = base["cataleg"]
+    if any(app.get("paquet") == paquet for app in cataleg):
+        return f"= {nom}: ja hi era", False
+    if any((app.get("nom") or "").casefold() == nom.casefold() for app in cataleg):
+        return f"✗ {nom}: ja hi ha una app amb aquest nom; posa-n'hi un altre", False
+    app = {"id": identificador(nom, {a["id"] for a in cataleg}), "paquet": paquet, "nom": nom}
+    app |= {"apk": f"{app['id']}.apk", "fdroid": True} | ({"joc": True} if joc else {})
+    apk = WEB / "apks" / app["apk"]
+    if apk.exists():
+        return f"✗ {nom}: ja existeix {apk}; mira què és abans", False
+    desar(base | {"cataleg": cataleg + [app]})
+    baixada = subprocess.run([AQUI / "comprovar-actualitzacions", "--nova", paquet], capture_output=True, text=True)
+    if baixada.returncode or not apk.exists():
+        desar(base)
+        return f"✗ {nom}: no afegida. No és a F-Droid, no n'hi ha versió per a aquest mòbil o ha fallat la baixada", False
+    xarxa = "fa servir internet: potser caldrà obrir-li alguna adreça al filtre" if fa_servir_internet(apk) else "no fa servir internet"
+    return f"✓ {nom} ({apk.stat().st_size // 1_000_000} MB, {xarxa})", True
+
+
+def main():
+    arguments = sys.argv[1:]
+    joc = "--joc" in arguments
+    demanades = []
+    for text in (a for a in arguments if a != "--joc"):
+        paquet, _, nom = text.partition("=")
+        paquet = re.sub(r"^https://f-droid\.org/(?:[a-zA-Z_-]+/)?packages/([^/]+)/?$", r"\1", paquet.strip())
+        nom = nom.strip()
+        if not re.fullmatch(r"[A-Za-z]\w*(\.\w+)+", paquet, re.ASCII) or not nom or len(nom) > 20:
+            sys.exit(f"No entenc «{text}». Ha de ser: paquet=\"Nom\" (el nom, fins a 20 lletres)")
+        demanades.append((paquet, nom))
+    if not demanades:
+        sys.exit(__doc__)
+
+    shutil.copy2(BASE, f"{BASE}.bak-{datetime.datetime.now():%Y%m%d-%H%M%S}")
+    afegides = 0
+    for paquet, nom in demanades:
+        print(f"Baixant {nom}…", flush=True)
+        linia, afegida = afegir(paquet, nom, joc)
+        print(linia, flush=True)
+        afegides += afegida
+    if afegides:
+        subprocess.run([AQUI / "preparar-icones"], check=True)
+        print("\nAra, al panell del mòbil de HA: «Carrega les apps noves», i toca les icones amb un «+».")
+
+
+if __name__ == "__main__":
+    main()

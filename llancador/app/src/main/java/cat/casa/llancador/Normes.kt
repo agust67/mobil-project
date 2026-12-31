@@ -25,8 +25,8 @@ object Normes {
     @Volatile
     var forcat: String? = null
 
-    /** Apps que cap mode pot bloquejar. */
-    private val MAI_BLOQUEJADES = setOf("telefon", "llanterna", "com_funciona", "fons")
+    /** Apps que cap mode pot bloquejar. La llanterna, «Fons» i «Com funciona» es trien des de HA, com les altres. */
+    private val MAI_BLOQUEJADES = setOf("telefon")
 
     /** Modes actius ara mateix (n'hi pot haver més d'un si els horaris se solapen). */
     fun modesActius(config: Configuracio, ara: LocalDateTime = LocalDateTime.now()): List<Mode> =

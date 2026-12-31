@@ -80,6 +80,21 @@ class ModesTest {
     }
 
     @Test
+    fun laLlanternaIElsFonsEsPodenBloquejar() {
+        val c = Configuracio.desdeJson(
+            """
+            {"apps": ["telefon", "llanterna", "fons"], "modes": [
+              {"id": "escola", "nom": "Mode escola", "franges": {"1": {"inici": "08:00", "fi": "17:00"}},
+               "apps_bloquejades": ["llanterna", "fons"], "grups_permesos": ["propera"]}]}
+            """
+        )
+        for (app in listOf("llanterna", "fons")) {
+            assertTrue(Normes.appBloquejada(c, app, a("2027-01-04T10:00")))
+            assertFalse(Normes.appBloquejada(c, app, a("2027-01-04T18:00")))
+        }
+    }
+
+    @Test
     fun festiusSenseEscolaPeroAmbNit() {
         val c = config(""", "sense_fins": "2027-01-04"""")
         assertEquals(emptyList<String>(), ids("2027-01-04T10:00", c))

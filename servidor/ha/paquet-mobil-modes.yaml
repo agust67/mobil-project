@@ -463,6 +463,32 @@ input_datetime:
     has_date: true
     has_time: false
     icon: mdi:beach
+  # El dia que s'ha dit que és festiu amb switch.mobil_avui_es_festiu. L'endemà deixa de comptar sol.
+  mobil_festiu:
+    name: Mòbil · dia festiu
+    has_date: true
+    has_time: false
+    icon: mdi:party-popper
+
+template:
+  - switch:
+      - name: Mòbil · avui és festiu
+        default_entity_id: switch.mobil_avui_es_festiu
+        unique_id: mobil_avui_es_festiu
+        icon: mdi:party-popper
+        state: "{{ states('input_datetime.mobil_festiu') == now().strftime('%Y-%m-%d') }}"
+        turn_on:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.mobil_festiu
+            data:
+              date: "{{ now().strftime('%Y-%m-%d') }}"
+        turn_off:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.mobil_festiu
+            data:
+              date: "2000-01-01"
 
 input_number:
   mobil_joc_feiners_minuts:
@@ -501,20 +527,6 @@ script:
         then:
           - stop: "No s'han pogut baixar les icones: {{ resultat.stderr }}"
             error: true
-
-  mobil_avui_no_hi_ha_escola:
-    alias: Mòbil · avui no hi ha escola
-    icon: mdi:beach
-    mode: single
-    sequence:
-      # Si ja hi ha unes vacances més llargues posades, no les escurça.
-      - condition: template
-        value_template: "{{ states('input_datetime.mobil_sense_escola_fins') < now().strftime('%Y-%m-%d') }}"
-      - action: input_datetime.set_datetime
-        target:
-          entity_id: input_datetime.mobil_sense_escola_fins
-        data:
-          date: "{{ now().strftime('%Y-%m-%d') }}"
 
   # Fer-lo servir UNA vegada, en instal·lar aquest paquet: passa els selectors vells
   # (Apagada / Només de dia / Sempre) i l'horari de nit als interruptors nous.
