@@ -325,24 +325,31 @@ cards:
           - nom: Dl
             inici: input_datetime.mobil_nit_dilluns_inici
             fi: input_datetime.mobil_nit_dilluns_fi
+            inactiu: input_boolean.mobil_nit_sense_dilluns
           - nom: Dt
             inici: input_datetime.mobil_nit_dimarts_inici
             fi: input_datetime.mobil_nit_dimarts_fi
+            inactiu: input_boolean.mobil_nit_sense_dimarts
           - nom: Dc
             inici: input_datetime.mobil_nit_dimecres_inici
             fi: input_datetime.mobil_nit_dimecres_fi
+            inactiu: input_boolean.mobil_nit_sense_dimecres
           - nom: Dj
             inici: input_datetime.mobil_nit_dijous_inici
             fi: input_datetime.mobil_nit_dijous_fi
+            inactiu: input_boolean.mobil_nit_sense_dijous
           - nom: Dv
             inici: input_datetime.mobil_nit_divendres_inici
             fi: input_datetime.mobil_nit_divendres_fi
+            inactiu: input_boolean.mobil_nit_sense_divendres
           - nom: Ds
             inici: input_datetime.mobil_nit_dissabte_inici
             fi: input_datetime.mobil_nit_dissabte_fi
+            inactiu: input_boolean.mobil_nit_sense_dissabte
           - nom: Dg
             inici: input_datetime.mobil_nit_diumenge_inici
             fi: input_datetime.mobil_nit_diumenge_fi
+            inactiu: input_boolean.mobil_nit_sense_diumenge
       - type: markdown
         content: >-
           ### Apps de nit

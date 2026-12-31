@@ -14,6 +14,8 @@
   - Temps de joc: apps amb input_boolean.mobil_joc_<id> encès, que comparteixen els minuts de
     input_number.mobil_joc_feiners_minuts / mobil_joc_cap_setmana_minuts.
   - Navegador: franja i minuts (mobil_navegador_*).
+  - Dies que no: input_boolean.mobil_nit_sense_<dia> i mobil_navegador_sense_<feiners|cap_setmana>
+    encesos. Van al revés perquè, si no existeixen o són nous, el mode nit continuï funcionant.
   - Barra de baix de l'inici: input_select.mobil_barra_1..4.
 - Els fons de pantalla de /var/www/mobil/fons.
 
@@ -92,6 +94,10 @@ class HomeAssistant:
             raise Error(f"Valor estrany a {entitat}: {valor}")
         return valor == "on"
 
+    def sense(self, entitat):
+        """Cert si està encès; si l'interruptor encara no existeix, no."""
+        return entitat in self.estats and self.ences(entitat)
+
     def hora(self, entitat):
         valor = self.estat(entitat)
         if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d(:\d\d)?", valor):
@@ -163,8 +169,9 @@ def llegir_modes(ha, triables):
     def bloquejades(mode):
         return [clau(app) for app in triables if ha.ences(f"input_boolean.mobil_{mode}_{app['id']}")]
 
+    dies_nit = [dia for dia in DIES if not ha.sense(f"input_boolean.mobil_nit_sense_{dia}")]
     nit = {
-        "id": "nit", "nom": "Mode nit", "franges": franges(ha, "nit", DIES),
+        "id": "nit", "nom": "Mode nit", "franges": franges(ha, "nit", dies_nit),
         "apps_bloquejades": bloquejades("nit"), "grups_permesos": GRUPS_NIT,
     }
     dies_escola = [dia for dia in DIES if ha.ences(f"input_boolean.mobil_escola_dia_{dia}")]
@@ -198,6 +205,8 @@ def llegir_navegador(ha, base):
         return None
 
     def franja(tipus):
+        if ha.sense(f"input_boolean.mobil_navegador_sense_{tipus}"):
+            return None
         inici = ha.hora(f"input_datetime.mobil_navegador_{tipus}_inici")
         fi = ha.hora(f"input_datetime.mobil_navegador_{tipus}_fi")
         minuts = ha.numero(f"input_number.mobil_navegador_{tipus}_minuts")

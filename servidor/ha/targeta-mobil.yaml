@@ -180,25 +180,26 @@ cards:
                   decisio: denegar
                 confirmation:
                   text: Segur que vols denegar aquest contacte?
+  - type: custom:mobil-horari-card
+    title: Navegador
+    des_de: 8
+    hores: 14
+    color: "#0277bd"
+    files:
+      - nom: Dl–Dv
+        inici: input_datetime.mobil_navegador_feiners_inici
+        fi: input_datetime.mobil_navegador_feiners_fi
+        inactiu: input_boolean.mobil_navegador_sense_feiners
+      - nom: Ds–Dg
+        inici: input_datetime.mobil_navegador_cap_setmana_inici
+        fi: input_datetime.mobil_navegador_cap_setmana_fi
+        inactiu: input_boolean.mobil_navegador_sense_cap_setmana
   - type: entities
-    title: Mòbil · navegador
     entities:
-      - type: section
-        label: Feiners (dilluns a divendres)
-      - entity: input_datetime.mobil_navegador_feiners_inici
-        name: Des de
-      - entity: input_datetime.mobil_navegador_feiners_fi
-        name: Fins a
       - entity: input_number.mobil_navegador_feiners_minuts
-        name: Minuts al dia (0 = gens)
-      - type: section
-        label: Cap de setmana
-      - entity: input_datetime.mobil_navegador_cap_setmana_inici
-        name: Des de
-      - entity: input_datetime.mobil_navegador_cap_setmana_fi
-        name: Fins a
+        name: Dl–Dv, minuts al dia
       - entity: input_number.mobil_navegador_cap_setmana_minuts
-        name: Minuts al dia (0 = gens)
+        name: Ds–Dg, minuts al dia
   - type: entities
     title: Mòbil · connexió amb casa
     entities:

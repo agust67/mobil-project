@@ -87,6 +87,12 @@ def paquet():
     s += "  # Dies que hi ha escola.\n"
     for dia in DIES:
         s += interruptor(f"mobil_escola_dia_{dia}", f"Mòbil · escola {dia}", "school")
+    # Al revés que l'escola a propòsit: apagat (com neixen) vol dir que el mode nit funciona.
+    s += "  # Dies sense mode nit, i dies sense navegador (encès = no n'hi ha).\n"
+    for dia in DIES:
+        s += interruptor(f"mobil_nit_sense_{dia}", f"Mòbil · sense mode nit {dia}", "weather-night")
+    for tipus, nom in (("feiners", "feiners"), ("cap_setmana", "cap de setmana")):
+        s += interruptor(f"mobil_navegador_sense_{tipus}", f"Mòbil · sense navegador {nom}", "web-off")
     s += "\ninput_datetime:\n"
     for mode in ("nit", "escola"):
         for dia in DIES:
@@ -237,6 +243,8 @@ def horari(mode, titol, des_de, hores, color, amb_dies=False):
               f"            fi: input_datetime.mobil_{mode}_{dia}_fi\n")
         if amb_dies:
             s += f"            actiu: input_boolean.mobil_escola_dia_{dia}\n"
+        else:
+            s += f"            inactiu: input_boolean.mobil_{mode}_sense_{dia}\n"
     return s
 
 

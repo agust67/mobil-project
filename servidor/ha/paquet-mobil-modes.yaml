@@ -315,6 +315,34 @@ input_boolean:
   mobil_escola_dia_diumenge:
     name: Mòbil · escola diumenge
     icon: mdi:school
+  # Dies sense mode nit, i dies sense navegador (encès = no n'hi ha).
+  mobil_nit_sense_dilluns:
+    name: Mòbil · sense mode nit dilluns
+    icon: mdi:weather-night
+  mobil_nit_sense_dimarts:
+    name: Mòbil · sense mode nit dimarts
+    icon: mdi:weather-night
+  mobil_nit_sense_dimecres:
+    name: Mòbil · sense mode nit dimecres
+    icon: mdi:weather-night
+  mobil_nit_sense_dijous:
+    name: Mòbil · sense mode nit dijous
+    icon: mdi:weather-night
+  mobil_nit_sense_divendres:
+    name: Mòbil · sense mode nit divendres
+    icon: mdi:weather-night
+  mobil_nit_sense_dissabte:
+    name: Mòbil · sense mode nit dissabte
+    icon: mdi:weather-night
+  mobil_nit_sense_diumenge:
+    name: Mòbil · sense mode nit diumenge
+    icon: mdi:weather-night
+  mobil_navegador_sense_feiners:
+    name: Mòbil · sense navegador feiners
+    icon: mdi:web-off
+  mobil_navegador_sense_cap_setmana:
+    name: Mòbil · sense navegador cap de setmana
+    icon: mdi:web-off
 
 input_datetime:
   mobil_nit_dilluns_inici:

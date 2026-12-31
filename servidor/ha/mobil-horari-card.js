@@ -12,6 +12,7 @@
  *     inici: input_datetime.…
  *     fi: input_datetime.…
  *     actiu: input_boolean.…   # opcional: tocar el nom del dia l'activa o el desactiva
+ *     inactiu: input_boolean.… # opcional, al revés: encès vol dir que aquell dia no n'hi ha
  *
  * Els extrems van de 15 en 15 minuts. Tocar l'hora obre el quadre de HA per posar-la exacta.
  * Amb els dos extrems junts, aquell dia no n'hi ha.
@@ -50,7 +51,7 @@ class MobilHorariCard extends HTMLElement {
       <style>
         ha-card { padding: 12px 16px 14px; }
         h2 { margin: 0 0 6px; font-size: var(--ha-card-header-font-size, 24px); font-weight: 400; }
-        .fila, .eix, .peu { display: grid; grid-template-columns: 38px 1fr 92px; gap: 14px; align-items: center; }
+        .fila, .eix, .peu { display: grid; grid-template-columns: ${c.files.some((f) => f.nom.length > 3) ? 58 : 38}px 1fr 92px; gap: 14px; align-items: center; }
         .fila { height: 38px; }
         .eix { height: 16px; font-size: 11px; color: var(--secondary-text-color); }
         .eix div { position: relative; height: 100%; }
@@ -93,9 +94,10 @@ class MobilHorariCard extends HTMLElement {
       const f = { conf, fila, inici: 0, fi: 0 };
       const dia = fila.querySelector(".dia");
       dia.textContent = conf.nom;
-      if (conf.actiu) {
+      const interruptor = conf.actiu || conf.inactiu;
+      if (interruptor) {
         dia.classList.add("tria");
-        dia.onclick = () => this._hass.callService("input_boolean", "toggle", { entity_id: conf.actiu });
+        dia.onclick = () => this._hass.callService("input_boolean", "toggle", { entity_id: interruptor });
       }
       fila.querySelectorAll("[data-h]").forEach((b) => {
         b.setAttribute("aria-label", `${conf.nom} ${b.dataset.h}`);
@@ -156,10 +158,11 @@ class MobilHorariCard extends HTMLElement {
         // Acabar just al principi de la barra vol dir al final (12:00 → 12:00 de l'endemà).
         if (f.fi === 0 && f.inici > 0) f.fi = DIA;
       }
-      const ences = !f.conf.actiu || this._hass.states[f.conf.actiu]?.state === "on";
+      const es = (entitat) => this._hass.states[entitat]?.state === "on";
+      const ences = f.conf.actiu ? es(f.conf.actiu) : !es(f.conf.inactiu);
       f.fila.classList.toggle("apagada", !ences || !f.valida);
       f.fila.querySelector(".dia").classList.toggle("ences", ences);
-      if (f.conf.actiu) f.fila.querySelector(".dia").setAttribute("aria-pressed", ences);
+      if (f.conf.actiu || f.conf.inactiu) f.fila.querySelector(".dia").setAttribute("aria-pressed", ences);
       this._pintar(f);
     }
   }
