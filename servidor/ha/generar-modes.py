@@ -228,15 +228,15 @@ def text(contingut):
     return f"      - type: markdown\n        content: >-\n          {contingut}\n"
 
 
-def horari(mode, titol, amb_dies=False):
-    """Una targeta amb l'hora de començar i d'acabar de cada dia."""
-    s = f"      - type: entities\n        title: {titol}\n        show_header_toggle: false\n        entities:\n"
-    for dia in DIES:
-        s += f"          - type: section\n            label: {dia.capitalize()}\n"
+def horari(mode, titol, des_de, hores, color, amb_dies=False):
+    """Una barra per dia, amb la targeta pròpia mobil-horari-card.js."""
+    s = (f"      - type: custom:mobil-horari-card\n        title: {titol}\n        des_de: {des_de}\n"
+         f"        hores: {hores}\n        color: \"{color}\"\n        files:\n")
+    for dia, curt in zip(DIES, ("Dl", "Dt", "Dc", "Dj", "Dv", "Ds", "Dg")):
+        s += (f"          - nom: {curt}\n            inici: input_datetime.mobil_{mode}_{dia}_inici\n"
+              f"            fi: input_datetime.mobil_{mode}_{dia}_fi\n")
         if amb_dies:
-            s += f"          - entity: input_boolean.mobil_escola_dia_{dia}\n            name: Hi ha escola\n"
-        for part, nom in (("inici", "Comença"), ("fi", "Acaba")):
-            s += f"          - entity: input_datetime.mobil_{mode}_{dia}_{part}\n            name: {nom}\n"
+            s += f"            actiu: input_boolean.mobil_escola_dia_{dia}\n"
     return s
 
 
@@ -252,11 +252,11 @@ cards:
     s += text("## Apps activades\n\n          Toca una icona per activar-la o desactivar-la. En gris, no surt al mòbil.")
     s += graella("activa", APPS)
     s += "  - type: vertical-stack\n    cards:\n"
-    s += horari("nit", "Mode nit")
+    s += horari("nit", "Mode nit", 12, 24, "#5c6bc0")
     s += text("### Apps de nit\n\n          En gris, bloquejada de nit; en color, es pot fer servir. El Telèfon, la Llanterna i el 112 funcionen sempre.")
     s += graella("nit", APPS)
     s += "  - type: vertical-stack\n    cards:\n"
-    s += horari("escola", "Mode escola", amb_dies=True)
+    s += horari("escola", "Mode escola", 7, 12, "#00897b", amb_dies=True)
     s += """      - type: entities
         show_header_toggle: false
         entities:

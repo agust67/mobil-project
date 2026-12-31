@@ -105,6 +105,9 @@ Ordre per posar-ho en marxa (fer còpia `.bak-AAAAMMDD` de cada fitxer abans de 
 4. LXC 108: `preparar-icones` i els SVG; executar-lo. Després, a HA, `script.mobil_baixar_icones`.
    Si `/config/www` no existia, cal reiniciar HA una altra vegada perquè serveixi `/local`.
 5. LXC 108: `generar-config-mobil` nou. Primer `generar-config-mobil --prova`.
+   Els horaris fan servir una targeta pròpia: `servidor/ha/mobil-horari-card.js` → `/config/www/mobil/`, i afegir
+   `/local/mobil/mobil-horari-card.js?v=1` a Panells → Recursos com a mòdul de JavaScript. Si se'n canvia el fitxer,
+   pujar el número de la `v` perquè el navegador i l'app no facin servir el vell.
 6. HA: `script-resoldre-peticio.yaml`, les dues automatitzacions de contactes i les targetes.
 7. Mòbil: Llançador nou.
 

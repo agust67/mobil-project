@@ -316,52 +316,33 @@ cards:
               action: more-info
   - type: vertical-stack
     cards:
-      - type: entities
+      - type: custom:mobil-horari-card
         title: Mode nit
-        show_header_toggle: false
-        entities:
-          - type: section
-            label: Dilluns
-          - entity: input_datetime.mobil_nit_dilluns_inici
-            name: Comença
-          - entity: input_datetime.mobil_nit_dilluns_fi
-            name: Acaba
-          - type: section
-            label: Dimarts
-          - entity: input_datetime.mobil_nit_dimarts_inici
-            name: Comença
-          - entity: input_datetime.mobil_nit_dimarts_fi
-            name: Acaba
-          - type: section
-            label: Dimecres
-          - entity: input_datetime.mobil_nit_dimecres_inici
-            name: Comença
-          - entity: input_datetime.mobil_nit_dimecres_fi
-            name: Acaba
-          - type: section
-            label: Dijous
-          - entity: input_datetime.mobil_nit_dijous_inici
-            name: Comença
-          - entity: input_datetime.mobil_nit_dijous_fi
-            name: Acaba
-          - type: section
-            label: Divendres
-          - entity: input_datetime.mobil_nit_divendres_inici
-            name: Comença
-          - entity: input_datetime.mobil_nit_divendres_fi
-            name: Acaba
-          - type: section
-            label: Dissabte
-          - entity: input_datetime.mobil_nit_dissabte_inici
-            name: Comença
-          - entity: input_datetime.mobil_nit_dissabte_fi
-            name: Acaba
-          - type: section
-            label: Diumenge
-          - entity: input_datetime.mobil_nit_diumenge_inici
-            name: Comença
-          - entity: input_datetime.mobil_nit_diumenge_fi
-            name: Acaba
+        des_de: 12
+        hores: 24
+        color: "#5c6bc0"
+        files:
+          - nom: Dl
+            inici: input_datetime.mobil_nit_dilluns_inici
+            fi: input_datetime.mobil_nit_dilluns_fi
+          - nom: Dt
+            inici: input_datetime.mobil_nit_dimarts_inici
+            fi: input_datetime.mobil_nit_dimarts_fi
+          - nom: Dc
+            inici: input_datetime.mobil_nit_dimecres_inici
+            fi: input_datetime.mobil_nit_dimecres_fi
+          - nom: Dj
+            inici: input_datetime.mobil_nit_dijous_inici
+            fi: input_datetime.mobil_nit_dijous_fi
+          - nom: Dv
+            inici: input_datetime.mobil_nit_divendres_inici
+            fi: input_datetime.mobil_nit_divendres_fi
+          - nom: Ds
+            inici: input_datetime.mobil_nit_dissabte_inici
+            fi: input_datetime.mobil_nit_dissabte_fi
+          - nom: Dg
+            inici: input_datetime.mobil_nit_diumenge_inici
+            fi: input_datetime.mobil_nit_diumenge_fi
       - type: markdown
         content: >-
           ### Apps de nit
@@ -673,66 +654,40 @@ cards:
               action: more-info
   - type: vertical-stack
     cards:
-      - type: entities
+      - type: custom:mobil-horari-card
         title: Mode escola
-        show_header_toggle: false
-        entities:
-          - type: section
-            label: Dilluns
-          - entity: input_boolean.mobil_escola_dia_dilluns
-            name: Hi ha escola
-          - entity: input_datetime.mobil_escola_dilluns_inici
-            name: Comença
-          - entity: input_datetime.mobil_escola_dilluns_fi
-            name: Acaba
-          - type: section
-            label: Dimarts
-          - entity: input_boolean.mobil_escola_dia_dimarts
-            name: Hi ha escola
-          - entity: input_datetime.mobil_escola_dimarts_inici
-            name: Comença
-          - entity: input_datetime.mobil_escola_dimarts_fi
-            name: Acaba
-          - type: section
-            label: Dimecres
-          - entity: input_boolean.mobil_escola_dia_dimecres
-            name: Hi ha escola
-          - entity: input_datetime.mobil_escola_dimecres_inici
-            name: Comença
-          - entity: input_datetime.mobil_escola_dimecres_fi
-            name: Acaba
-          - type: section
-            label: Dijous
-          - entity: input_boolean.mobil_escola_dia_dijous
-            name: Hi ha escola
-          - entity: input_datetime.mobil_escola_dijous_inici
-            name: Comença
-          - entity: input_datetime.mobil_escola_dijous_fi
-            name: Acaba
-          - type: section
-            label: Divendres
-          - entity: input_boolean.mobil_escola_dia_divendres
-            name: Hi ha escola
-          - entity: input_datetime.mobil_escola_divendres_inici
-            name: Comença
-          - entity: input_datetime.mobil_escola_divendres_fi
-            name: Acaba
-          - type: section
-            label: Dissabte
-          - entity: input_boolean.mobil_escola_dia_dissabte
-            name: Hi ha escola
-          - entity: input_datetime.mobil_escola_dissabte_inici
-            name: Comença
-          - entity: input_datetime.mobil_escola_dissabte_fi
-            name: Acaba
-          - type: section
-            label: Diumenge
-          - entity: input_boolean.mobil_escola_dia_diumenge
-            name: Hi ha escola
-          - entity: input_datetime.mobil_escola_diumenge_inici
-            name: Comença
-          - entity: input_datetime.mobil_escola_diumenge_fi
-            name: Acaba
+        des_de: 7
+        hores: 12
+        color: "#00897b"
+        files:
+          - nom: Dl
+            inici: input_datetime.mobil_escola_dilluns_inici
+            fi: input_datetime.mobil_escola_dilluns_fi
+            actiu: input_boolean.mobil_escola_dia_dilluns
+          - nom: Dt
+            inici: input_datetime.mobil_escola_dimarts_inici
+            fi: input_datetime.mobil_escola_dimarts_fi
+            actiu: input_boolean.mobil_escola_dia_dimarts
+          - nom: Dc
+            inici: input_datetime.mobil_escola_dimecres_inici
+            fi: input_datetime.mobil_escola_dimecres_fi
+            actiu: input_boolean.mobil_escola_dia_dimecres
+          - nom: Dj
+            inici: input_datetime.mobil_escola_dijous_inici
+            fi: input_datetime.mobil_escola_dijous_fi
+            actiu: input_boolean.mobil_escola_dia_dijous
+          - nom: Dv
+            inici: input_datetime.mobil_escola_divendres_inici
+            fi: input_datetime.mobil_escola_divendres_fi
+            actiu: input_boolean.mobil_escola_dia_divendres
+          - nom: Ds
+            inici: input_datetime.mobil_escola_dissabte_inici
+            fi: input_datetime.mobil_escola_dissabte_fi
+            actiu: input_boolean.mobil_escola_dia_dissabte
+          - nom: Dg
+            inici: input_datetime.mobil_escola_diumenge_inici
+            fi: input_datetime.mobil_escola_diumenge_fi
+            actiu: input_boolean.mobil_escola_dia_diumenge
       - type: entities
         show_header_toggle: false
         entities:
