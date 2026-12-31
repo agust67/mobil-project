@@ -102,7 +102,11 @@ object AppsGestionades {
      * També amaga les que bloqueja el mode actiu (nit, escola) i les que no tenen més temps avui
      * (així no s'obren ni des d'una notificació).
      * Només fa res si som Device Owner. Torna les apps que s'acaben d'amagar.
+     *
+     * D'una en una (Synchronized): l'inici, les alarmes i la configuració nova la poden cridar
+     * alhora, i llavors una perdia la llista d'apps amagades que acabava de desar l'altra.
      */
+    @Synchronized
     fun aplicar(context: Context, config: Configuracio): Set<String> {
         if (!AdministradorDispositiu.somPropietaris(context)) return emptySet()
         val gestor = context.getSystemService(DevicePolicyManager::class.java)
@@ -124,11 +128,11 @@ object AppsGestionades {
                 .mapNotNull { integrades[it] }
         val araAmagades = mutableSetOf<String>()
 
-        // Tornem a mostrar les amagades que ara estan permeses.
-        for (paquet in jaAmagades.toList()) {
-            if (paquet in permeses &&
-                runCatching { gestor.setApplicationHidden(admin, paquet, false) }.isSuccess
-            ) {
+        // Tornem a mostrar les permeses que estiguin amagades. Ho preguntem al sistema, i no a la nostra
+        // llista: si se'ns n'havia perdut alguna, també torna a sortir.
+        for (paquet in permeses) {
+            val amagada = runCatching { gestor.isApplicationHidden(admin, paquet) }.getOrDefault(false)
+            if (!amagada || runCatching { gestor.setApplicationHidden(admin, paquet, false) }.isSuccess) {
                 jaAmagades -= paquet
             }
         }
