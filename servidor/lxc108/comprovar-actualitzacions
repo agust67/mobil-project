@@ -10,6 +10,9 @@
 # i el posa al lloc del vell (amb còpia .bak); el mòbil l'instal·la sol en menys de 15 minuts.
 # Si està apagat, només avisa. En tots dos casos envia una notificació a l'iPhone.
 #
+# «comprovar-actualitzacions --nova <paquet>» baixa ara mateix només aquesta app, sense mirar l'interruptor
+# ni avisar (ho fa servir afegir-app). Acaba amb error si no la pot baixar.
+#
 # Important: un APK només s'actualitza si el nou està signat igual que el que hi ha al mòbil.
 # Per això les apps de F-Droid s'han de baixar de F-Droid des del primer dia.
 set -euo pipefail
@@ -23,8 +26,15 @@ NOTIFICA=notify.mobile_app_phone_agusti
 
 [ -f "$VERSIONS" ] || echo '{}' > "$VERSIONS"
 
+nova=""
+if [ "${1:-}" = "--nova" ]; then
+    nova=${2:?Falta el paquet}
+fi
+
 automatiques=false
-if curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
+if [ -n "$nova" ]; then
+    automatiques=true
+elif curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
     "$HA/api/states/input_boolean.mobil_actualitzacions_automatiques" | jq -e '.state == "on"' >/dev/null; then
     automatiques=true
 fi
@@ -127,7 +137,14 @@ while read -r entrada; do
     else
         noves+=("$nom_app $versio: nova versió disponible (encén «Actualitzacions automàtiques» per instal·lar-la)")
     fi
-done < <(jq -c '.cataleg[]? | select(.apk != null)' "$BASE")
+done < <(jq -c --arg n "$nova" '.cataleg[]? | select(.apk != null and ($n == "" or .paquet == $n))' "$BASE")
+
+if [ -n "$nova" ]; then
+    printf '%s\n' "${noves[@]}"
+    fitxer=$(jq -r --arg n "$nova" '.cataleg[] | select(.paquet == $n) | .apk' "$BASE")
+    [ -n "$fitxer" ] && [ -s "$APKS/$fitxer" ]
+    exit
+fi
 
 if [ ${#noves[@]} -gt 0 ]; then
     missatge=$(printf '%s\n' "${noves[@]}")

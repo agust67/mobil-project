@@ -48,7 +48,7 @@ data class Contacte(val nom: String, val telefon: String, val grup: String = "fa
  */
 data class Configuracio(
     val contactes: List<Contacte>,
-    /** Apps que surten a l'inici, per ordre: telefon, llanterna, rellotge, calculadora, camera. */
+    /** Apps que surten a l'inici, per ordre: telefon, llanterna, rellotge, calculadora, camera, com_funciona, fons. */
     val apps: List<String>,
     /** Modes amb horari (nit, escola). */
     val modes: List<Mode> = emptyList(),
@@ -76,7 +76,7 @@ data class Configuracio(
         private const val FITXER = "configuracio.json"
 
         /** Apps per defecte si la configuració no en diu res. */
-        private val APPS_PER_DEFECTE = listOf("telefon", "llanterna")
+        private val APPS_PER_DEFECTE = listOf("telefon", "llanterna", "com_funciona", "fons")
 
         /**
          * Llegeix la configuració: la còpia del servidor si n'hi ha, si no la de l'app.

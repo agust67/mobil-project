@@ -38,7 +38,7 @@ import java.time.LocalDateTime
  * Sense rellotge gran: l'hora ja surt a la barra de dalt i a la pantalla de bloqueig.
  * Les apps permeses surten en graella de quatre columnes directament sobre el fons,
  * i a baix hi ha una barra fixa amb les 4 apps triades des de casa (HA), sense nom,
- * com el Dock de l'iPhone. «Com funciona» i «Fons» són dues apps més.
+ * com el Dock de l'iPhone. «Com funciona» i «Fons» són dues apps més, que també s'activen des de HA.
  * Als modes nit i escola només queden les apps que no bloquegen. El 112 és al panell de dalt (Tile112).
  *
  * Com a Device Owner, en mostrar-se aplica les normes del mòbil i, si cal,
@@ -103,8 +103,8 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    /** Apps pròpies del Llançador que surten sempre, a qualsevol hora, al final de la graella. */
-    private val appsSempre: Map<String, App> by lazy {
+    /** Apps pròpies del Llançador que, si estan permeses, surten al final de la graella. */
+    private val appsFinals: Map<String, App> by lazy {
         mapOf(
             "com_funciona" to App(R.string.app_com_funciona, R.drawable.ic_ajuda, R.drawable.fons_icona_ajuda) {
                 startActivity(Intent(this, ComFuncionaActivity::class.java))
@@ -317,8 +317,9 @@ class MainActivity : AppCompatActivity() {
                     if (extra.paquet in temps) programarLimit()
                 })
             }
-        // ...i al final, «Com funciona» i «Fons», que hi són sempre.
-        appsSempre.forEach { (clau, app) -> integrada(clau, app) }
+        // ...i al final, «Com funciona» i «Fons», si estan permeses.
+        appsFinals.filterKeys { it in config.apps && !Normes.appBloquejada(config, it) }
+            .forEach { (clau, app) -> integrada(clau, app) }
 
         // Barra de baix: les apps triades des de HA, en el mateix ordre, si ara es poden fer servir.
         val barra = (config.barra ?: BARRA_PER_DEFECTE)

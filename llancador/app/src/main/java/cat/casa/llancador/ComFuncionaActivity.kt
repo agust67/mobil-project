@@ -98,7 +98,10 @@ class ComFuncionaActivity : AppCompatActivity() {
         val NOMS_INTEGRADES = mapOf(
             "rellotge" to R.string.app_rellotge,
             "calculadora" to R.string.app_calculadora,
-            "camera" to R.string.app_camera
+            "camera" to R.string.app_camera,
+            "llanterna" to R.string.app_llanterna,
+            "com_funciona" to R.string.app_com_funciona,
+            "fons" to R.string.app_fons
         )
     }
 }

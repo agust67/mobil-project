@@ -1,0 +1,5 @@
+[
+  {"id": "llanterna", "nom": "Llanterna", "integrada": true},
+  {"id": "fons", "nom": "Fons", "integrada": true},
+  {"id": "com_funciona", "nom": "Com funciona", "integrada": true}
+]

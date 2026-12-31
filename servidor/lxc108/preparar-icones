@@ -4,15 +4,16 @@
 Les de F-Droid surten de la pàgina de cada app; les del sistema i les del Llançador, dels SVG
 de /root/icones (repositori: servidor/ha/icones). Cada fitxer porta la icona i el nom a sota,
 perquè la targeta de HA només hagi de mostrar una imatge. HA se les baixa amb script.mobil_baixar_icones.
-Es fa a mà, i només cal repetir-ho quan s'afegeix una app al catàleg.
+Si una app no té icona, en fa una amb la inicial. També hi posa cataleg.json, la llista d'apps que
+llegeix la targeta mobil-apps-card.js. Ho crida afegir-app; a mà només cal si es canvia alguna icona.
 """
 import base64
+import hashlib
 import html
 import io
 import json
 import os
 import re
-import sys
 import tarfile
 import urllib.parse
 import urllib.request
@@ -23,6 +24,8 @@ WEB = Path(os.environ.get("MOBIL_WEB", "/var/www/mobil"))
 SVG = Path(os.environ.get("MOBIL_ICONES", "/root/icones"))
 # Apps integrades del Llançador (al catàleg poden no portar nom).
 NOMS = {"rellotge": "Rellotge", "calculadora": "Calculadora", "camera": "Càmera"}
+# Colors de les icones fetes amb la inicial.
+COLORS = ["#5c6bc0", "#00897b", "#e0701a", "#c2185b", "#7b4dff", "#3a7d34"]
 FDROID = os.environ.get("FDROID_URL", "https://f-droid.org")
 
 
@@ -44,6 +47,12 @@ def icona_fdroid(paquet):
     return dades
 
 
+def icona_inicial(nom):
+    color = COLORS[sum(nom.encode()) % len(COLORS)]
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" fill="{color}"/>
+<text x="96" y="132" text-anchor="middle" font-family="Roboto, system-ui, sans-serif" font-size="104" fill="#fff">{html.escape(nom[0].upper())}</text></svg>""".encode()
+
+
 def amb_nom(dades, tipus, nom):
     """SVG amb la icona i, a sota, el nom (en gris mitjà: es llegeix amb tema clar i fosc)."""
     imatge = base64.b64encode(dades).decode()
@@ -57,17 +66,22 @@ def amb_nom(dades, tipus, nom):
 
 def main():
     cataleg = json.loads((CONF / "base.json").read_text())["cataleg"]
-    icones, falten = {}, []
+    icones, falten, llista = {}, [], []
     for app in cataleg:
         if app.get("sempre"):
             continue
         svg = SVG / f"{app['id']}.svg"
+        nom = app.get("nom") or NOMS[app["id"]]
         try:
             dades, tipus = ((svg.read_bytes(), "image/svg+xml") if svg.exists()
                             else (icona_fdroid(app["paquet"]), "image/png"))
-            icones[f"{app['id']}.svg"] = amb_nom(dades, tipus, app.get("nom") or NOMS[app["id"]])
         except (OSError, ValueError) as error:
             falten.append(f"{app['id']} ({error})")
+            dades, tipus = icona_inicial(nom), "image/svg+xml"
+        icones[f"{app['id']}.svg"] = imatge = amb_nom(dades, tipus, nom)
+        # La «v» canvia si canvia la icona, perquè el navegador no faci servir la vella.
+        llista.append({"id": app["id"], "nom": nom, "joc": None if app.get("integrada") else bool(app.get("joc")), "v": hashlib.sha256(imatge).hexdigest()[:8]})
+    icones["cataleg.json"] = json.dumps(llista, ensure_ascii=False).encode()
     desti = WEB / "apks" / "icones-ha.tar.gz"
     nou = desti.with_suffix(".nou")
     with tarfile.open(nou, "w:gz") as paquet:
@@ -77,10 +91,9 @@ def main():
             paquet.addfile(info, io.BytesIO(dades))
     nou.chmod(0o644)
     nou.replace(desti)
-    print(f"{len(icones)} icones a {desti}")
+    print(f"{len(llista)} icones a {desti}")
     if falten:
-        print("Falten:", ", ".join(falten))
-        sys.exit(1)
+        print("Amb la inicial, perquè no s'ha trobat la icona:", ", ".join(falten))
 
 
 if __name__ == "__main__":

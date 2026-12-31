@@ -8,7 +8,8 @@ Aquests fitxers no s'instal·len sols: si se'n canvia algun, cal copiar-lo a mà
 | `nginx-mobil.conf` | `/etc/nginx/sites-available/mobil` (enllaçat a `sites-enabled`) |
 | `generar-config-mobil` | `/usr/local/bin/generar-config-mobil` |
 | `generar-config-mobil.service` / `.timer` | `/etc/systemd/system/` (cada minut) |
-| `preparar-icones` | `/usr/local/bin/preparar-icones` (a mà, quan s'afegeix una app) |
+| `preparar-icones` | `/usr/local/bin/preparar-icones` (la crida `afegir-app`) |
+| `afegir-app` | `/usr/local/bin/afegir-app` (a mà, vegeu «Afegir una app») |
 | `../ha/icones/*.svg` | `/root/icones/` |
 | `comprovar-actualitzacions` | `/usr/local/bin/comprovar-actualitzacions` |
 | `comprovar-actualitzacions.service` / `.timer` | `/etc/systemd/system/` (cada dia a les 10:00) |
@@ -31,7 +32,8 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
      bloquejades (`input_boolean.mobil_nit_<id>`, `mobil_escola_<id>`). Inici i fi iguals, o
      `input_boolean.mobil_nit_sense_<dia>` encès = aquell dia no n'hi ha.
      L'escola només compta els dies amb `input_boolean.mobil_escola_dia_<dia>` encès i després de
-     `input_datetime.mobil_sense_escola_fins`. De nit es pot parlar amb família propera i família; a l'escola, només amb
+     `input_datetime.mobil_sense_escola_fins`, i tampoc avui si `switch.mobil_avui_es_festiu` està encès (desa la data
+     a `input_datetime.mobil_festiu`, i per això l'endemà s'apaga sol). De nit es pot parlar amb família propera i família; a l'escola, només amb
      la propera.
    - Temps de joc (`joc`): apps amb `input_boolean.mobil_joc_<id>` encès, que comparteixen
      `input_number.mobil_joc_feiners_minuts` / `mobil_joc_cap_setmana_minuts` (0 = gens).
@@ -40,7 +42,8 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
 3. Apps: cada entrada de `cataleg` té un interruptor `input_boolean.mobil_activa_<id>`. Una app funciona si està
    activada, cap mode actiu la bloqueja i li queda temps. (El Rellotge, en un mode, només perd la icona: les alarmes
    continuen sonant.)
-   - Entrades `"integrada": true` (rellotge, calculadora, camera): s'afegeixen a `apps`.
+   - Entrades `"integrada": true` (rellotge, calculadora, camera, llanterna, fons, com_funciona): s'afegeixen a `apps`.
+     La llanterna del panell de dalt d'Android no depèn del Llançador: aquí només se'n treu la icona de l'inici.
    - La resta (`paquet`, `nom`, `apk`): van a `apps_extra`. Si l'APK és a `/var/www/mobil/apks/`,
      l'script hi posa l'adreça i el sha256 (desat a `/var/cache/generar-config-mobil.json`), i el mòbil la instal·la sol.
    - Les apps no permeses, el mòbil les amaga del tot (setApplicationHidden).
@@ -96,6 +99,20 @@ jq --slurpfile n /root/cataleg-nou.json \
     Càmera → `camera`, Com funciona → `com_funciona`, Fons → `fons`…; la resta pel `nom` del catàleg,
     que van pel `paquet`). Si totes són «Cap», no hi posa `barra` i el mòbil fa servir Telèfon, Xat, Càmera i Llanterna.
 
+## Afegir una app (sense connectar el mòbil al PC)
+
+1. Al LXC 108: `afegir-app org.exemple.app="Nom"` (se'n poden posar unes quantes; amb `--joc` compten com a temps de joc).
+   Baixa l'APK bo per al mòbil, l'apunta a `base.json` (amb còpia abans) i en prepara la icona. Només apps de F-Droid.
+2. A HA, al panell: «Carrega les apps noves» i tocar les icones amb un «+». La targeta `mobil-apps-card.js` crea els
+   interruptors (cal un usuari administrador). L'app neix activada, i bloquejada de nit i a l'escola.
+3. El mòbil la baixa i la instal·la sol: en un minut si es veu l'inici, i si no en uns 15.
+
+Si l'app fa servir internet, pot caldre afegir les seves adreces al filtre (LXC 106). La barra de baix no surt sola:
+per posar-hi una app nova cal afegir-ne el nom a `paquet-mobil-barra.yaml`.
+
+`cataleg-nou-4.json` són la Llanterna, Fons i Com funciona (s'afegeix a `base.json` com els altres, per `id`). Fins que
+no s'activen a HA no surten al mòbil.
+
 ## Modes, temps de joc i icones (01/2027)
 
 Ordre per posar-ho en marxa (fer còpia `.bak-AAAAMMDD` de cada fitxer abans de canviar-lo):
@@ -108,7 +125,7 @@ Ordre per posar-ho en marxa (fer còpia `.bak-AAAAMMDD` de cada fitxer abans de 
 5. LXC 108: `generar-config-mobil` nou. Primer `generar-config-mobil --prova`.
    Els horaris fan servir una targeta pròpia: `servidor/ha/mobil-horari-card.js` → `/config/www/mobil/`, i afegir
    `/local/mobil/mobil-horari-card.js?v=1` a Panells → Recursos com a mòdul de JavaScript. Si se'n canvia el fitxer,
-   pujar el número de la `v` perquè el navegador i l'app no facin servir el vell.
+   pujar el número de la `v` perquè el navegador i l'app no facin servir el vell. Igual amb `mobil-apps-card.js` (icones).
 6. HA: `script-resoldre-peticio.yaml`, les dues automatitzacions de contactes i les targetes.
 7. Mòbil: Llançador nou.
 

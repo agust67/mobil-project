@@ -10,7 +10,8 @@
   - Mode nit i mode escola: horari de cada dia (input_datetime.mobil_nit_<dia>_inici/_fi i
     mobil_escola_<dia>_inici/_fi) i apps bloquejades (input_boolean.mobil_nit_<id> i
     mobil_escola_<id>). L'escola només compta els dies amb input_boolean.mobil_escola_dia_<dia>
-    encès, i no abans del dia que segueix input_datetime.mobil_sense_escola_fins.
+    encès, i no abans del dia que segueix input_datetime.mobil_sense_escola_fins. Tampoc si avui és
+    input_datetime.mobil_festiu (el posa l'interruptor «Avui és festiu»).
   - Temps de joc: apps amb input_boolean.mobil_joc_<id> encès, que comparteixen els minuts de
     input_number.mobil_joc_feiners_minuts / mobil_joc_cap_setmana_minuts.
   - Navegador: franja i minuts (mobil_navegador_*).
@@ -183,7 +184,10 @@ def llegir_modes(ha, triables):
         if franja["inici"] > franja["fi"]:
             raise Error(f"L'escola del dia {dia} acaba abans de començar")
     sense_fins = ha.data("input_datetime.mobil_sense_escola_fins")
-    if sense_fins >= datetime.date.today():
+    avui = datetime.date.today()
+    if "input_datetime.mobil_festiu" in ha.estats and ha.data("input_datetime.mobil_festiu") == avui:
+        sense_fins = max(sense_fins, avui)
+    if sense_fins >= avui:
         escola["sense_fins"] = sense_fins.isoformat()
     return [nit, escola]
 
@@ -268,7 +272,7 @@ def generar(ha, base, sumes):
     for app in actives:
         if app.get("integrada"):
             continue
-        extra = {k: v for k, v in app.items() if k not in ("id", "sempre", "fdroid", "github", "patro", "apk")}
+        extra = {k: v for k, v in app.items() if k not in ("id", "sempre", "fdroid", "github", "patro", "apk", "joc")}
         extra["nit"] = clau(app) not in de_nit
         fitxer = WEB / "apks" / app["apk"] if app.get("apk") else None
         if fitxer and fitxer.is_file():
@@ -277,15 +281,17 @@ def generar(ha, base, sumes):
         extres.append(extra)
 
     integrades = [app["id"] for app in actives if app.get("integrada")]
+    # Les fixes de base.json que ara són al catàleg (la llanterna) depenen del seu interruptor.
+    fixes = [app for app in base["apps"] if app not in {a["id"] for a in cataleg}]
     config = {k: v for k, v in base.items() if k not in ("cataleg", "navegador", "mode_nit", "abi")}
     config |= {
         "contactes": ha.contactes(),
-        "apps": base["apps"] + integrades,
+        "apps": fixes + integrades,
         "apps_extra": extres,
         "modes": modes,
         "fons": llegir_fons(),
         # Per als Llançadors d'abans dels modes per dia: el mode nit d'avui.
-        "apps_nit": base["apps"] + [app for app in integrades if app not in de_nit],
+        "apps_nit": fixes + [app for app in integrades if app not in de_nit],
     }
     avui = modes[0]["franges"].get(str(datetime.date.today().isoweekday()))
     if avui:
