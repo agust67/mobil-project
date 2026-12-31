@@ -28,7 +28,8 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
    - Contactes: `todo.mobil_propera`, `todo.mobil_familia` i `todo.mobil_amics`. Cada línia és `Nom 600000001`;
      marcada com a feta vol dir contacte desactivat. Si un número és a dues llistes, val la més propera.
    - Modes (`modes`): horari de cada dia (`input_datetime.mobil_nit_<dia>_inici/_fi`, `mobil_escola_<dia>_…`) i apps
-     bloquejades (`input_boolean.mobil_nit_<id>`, `mobil_escola_<id>`). Inici i fi iguals = aquell dia no n'hi ha.
+     bloquejades (`input_boolean.mobil_nit_<id>`, `mobil_escola_<id>`). Inici i fi iguals, o
+     `input_boolean.mobil_nit_sense_<dia>` encès = aquell dia no n'hi ha.
      L'escola només compta els dies amb `input_boolean.mobil_escola_dia_<dia>` encès i després de
      `input_datetime.mobil_sense_escola_fins`. De nit es pot parlar amb família propera i família; a l'escola, només amb
      la propera.
@@ -51,7 +52,7 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
 4. El mòbil el baixa de `http://192.168.1.26/configuracio.json` cada minut mentre es veu l'inici, i cada 15 minuts si no.
 5. **Navegador amb horari:** si `base.json` té `"navegador": {"paquet": "…"}`, l'script hi afegeix la franja
    i els minuts de feiners i de cap de setmana de HA (`input_datetime.mobil_navegador_*_inici/fi`,
-   `input_number.mobil_navegador_*_minuts`; 0 minuts = aquell dia no es pot navegar). El mòbil amaga el
+   `input_number.mobil_navegador_*_minuts`; 0 minuts o `input_boolean.mobil_navegador_sense_*` encès = aquell dia no es pot navegar). El mòbil amaga el
    navegador fora de la franja o quan s'acaben els minuts. Per comptar els minuts, una vegada per USB:
    `adb shell appops set cat.casa.llancador GET_USAGE_STATS allow`.
    El paquet és `com.stoutner.privacybrowser.standard` (Privacy Browser) a l'emulador i `app.vanadium.browser` al Pixel (GrapheneOS).
@@ -105,6 +106,9 @@ Ordre per posar-ho en marxa (fer còpia `.bak-AAAAMMDD` de cada fitxer abans de 
 4. LXC 108: `preparar-icones` i els SVG; executar-lo. Després, a HA, `script.mobil_baixar_icones`.
    Si `/config/www` no existia, cal reiniciar HA una altra vegada perquè serveixi `/local`.
 5. LXC 108: `generar-config-mobil` nou. Primer `generar-config-mobil --prova`.
+   Els horaris fan servir una targeta pròpia: `servidor/ha/mobil-horari-card.js` → `/config/www/mobil/`, i afegir
+   `/local/mobil/mobil-horari-card.js?v=1` a Panells → Recursos com a mòdul de JavaScript. Si se'n canvia el fitxer,
+   pujar el número de la `v` perquè el navegador i l'app no facin servir el vell.
 6. HA: `script-resoldre-peticio.yaml`, les dues automatitzacions de contactes i les targetes.
 7. Mòbil: Llançador nou.
 
