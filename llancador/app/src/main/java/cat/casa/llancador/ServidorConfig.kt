@@ -12,8 +12,8 @@ import kotlin.concurrent.thread
 /**
  * Baixa la configuració del servidor de casa (LXC 108 «gestio») i en guarda una còpia.
  *
- * - Es prova en arrencar l'inici i, després, com a molt cada 15 minuts
- *   (cada minut si l'últim intent ha fallat).
+ * - Mentre l'inici és a la pantalla, es mira cada minut: així un canvi fet a HA arriba de seguida.
+ *   Des d'altres apps o amb la pantalla apagada, cada 15 minuts (vegeu [RevisioPeriodica]).
  * - Només es guarda si el fitxer és un JSON que el llançador entén.
  *   Si el servidor no respon o envia un fitxer dolent, es continua amb la còpia anterior.
  */
@@ -22,10 +22,8 @@ object ServidorConfig {
     /** Adreça del fitxer al homelab. Per Tailscale també arriba aquí (subnet router). */
     const val URL_CONFIG = "http://192.168.1.26/configuracio.json"
 
-    private const val CADA_MS = 15 * 60 * 1000L
+    private const val CADA_MS = 55 * 1000L
 
-    /** Si l'últim intent ha fallat (p. ex. la xarxa encara no estava a punt), es torna a provar abans. */
-    private const val REINTENT_MS = 60 * 1000L
     private const val TEMPS_ESPERA_MS = 10_000
 
     /** Nom de la còpia local, dins de la carpeta privada de l'app. */
@@ -42,7 +40,7 @@ object ServidorConfig {
     fun fitxerCopia(context: Context): File = File(context.filesDir, FITXER_COPIA)
 
     /**
-     * Baixa la configuració si fa 15 minuts o més de l'últim intent (o sempre, si [forcar]).
+     * Baixa la configuració si fa un minut o més de l'últim intent (o sempre, si [forcar]).
      * [alAcabar] es crida sempre, amb true si la configuració ha canviat (des d'un fil de fons
      * si s'ha baixat; si no tocava baixar-la, des del mateix fil que ha cridat).
      */
@@ -55,8 +53,7 @@ object ServidorConfig {
             alAcabar(false)
             return
         }
-        val espera = if (prefs.contains(CLAU_DARRER_ERROR)) REINTENT_MS else CADA_MS
-        if (!forcar && ara - darrerIntent < espera) {
+        if (!forcar && ara - darrerIntent < CADA_MS) {
             alAcabar(false)
             return
         }

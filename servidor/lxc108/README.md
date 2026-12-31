@@ -8,6 +8,8 @@ Aquests fitxers no s'instal·len sols: si se'n canvia algun, cal copiar-lo a mà
 | `nginx-mobil.conf` | `/etc/nginx/sites-available/mobil` (enllaçat a `sites-enabled`) |
 | `generar-config-mobil` | `/usr/local/bin/generar-config-mobil` |
 | `generar-config-mobil.service` / `.timer` | `/etc/systemd/system/` (cada minut) |
+| `preparar-icones` | `/usr/local/bin/preparar-icones` (a mà, quan s'afegeix una app) |
+| `../ha/icones/*.svg` | `/root/icones/` |
 | `comprovar-actualitzacions` | `/usr/local/bin/comprovar-actualitzacions` |
 | `comprovar-actualitzacions.service` / `.timer` | `/etc/systemd/system/` (cada dia a les 10:00) |
 | `fons/generar-fons.py` | `/usr/local/bin/generar-fons.py` (genera els fons a `/var/www/mobil/fons`) |
@@ -21,25 +23,32 @@ Les automatitzacions de HA per autoritzar contactes nous són a `servidor/ha/aut
 
 ## Com funciona
 
-1. Cada minut, l'script llegeix de HA:
-   - `input_datetime.mode_nit_inici` i `input_datetime.mode_nit_fi` (horari del mode nit).
-   - Llistes de tasques `todo.mobil_familia` i `todo.mobil_amics`: cada línia és `Nom 600000001`.
-     Una línia marcada com a feta vol dir contacte desactivat.
-2. Escriu `/var/www/mobil/configuracio.json` només si ha canviat. Si HA falla o no torna cap contacte, no toca res.
-3. Apps: si `base.json` té `cataleg`, cada entrada té un selector a HA `input_select.mobil_app_<id>`
-   (Apagada / Només de dia / Sempre). Si no n'hi ha (navegador), l'interruptor `input_boolean.mobil_app_<id>`
-   i, per a la nit, el `"nit"` del catàleg. Les apps «només de dia» el mòbil les amaga del tot en mode nit
-   (el Rellotge només en treu la icona, perquè les alarmes continuïn sonant).
+1. Cada minut, l'script (Python, només biblioteca estàndard) llegeix tots els estats de HA d'un cop. Els ajudants
+   són al paquet `servidor/ha/paquet-mobil-modes.yaml`, que genera `servidor/ha/generar-modes.py`:
+   - Contactes: `todo.mobil_propera`, `todo.mobil_familia` i `todo.mobil_amics`. Cada línia és `Nom 600000001`;
+     marcada com a feta vol dir contacte desactivat. Si un número és a dues llistes, val la més propera.
+   - Modes (`modes`): horari de cada dia (`input_datetime.mobil_nit_<dia>_inici/_fi`, `mobil_escola_<dia>_…`) i apps
+     bloquejades (`input_boolean.mobil_nit_<id>`, `mobil_escola_<id>`). Inici i fi iguals = aquell dia no n'hi ha.
+     L'escola només compta els dies amb `input_boolean.mobil_escola_dia_<dia>` encès i després de
+     `input_datetime.mobil_sense_escola_fins`. De nit es pot parlar amb família propera i família; a l'escola, només amb
+     la propera.
+   - Temps de joc (`joc`): apps amb `input_boolean.mobil_joc_<id>` encès, que comparteixen
+     `input_number.mobil_joc_feiners_minuts` / `mobil_joc_cap_setmana_minuts` (0 = gens).
+2. Escriu `/var/www/mobil/configuracio.json` només si ha canviat. Si HA falla, un valor és estrany o no torna cap
+   contacte, no toca res. `generar-config-mobil --prova` ho escriu a la pantalla (sense l'adreça secreta) i no toca res.
+3. Apps: cada entrada de `cataleg` té un interruptor `input_boolean.mobil_activa_<id>`. Una app funciona si està
+   activada, cap mode actiu la bloqueja i li queda temps. (El Rellotge, en un mode, només perd la icona: les alarmes
+   continuen sonant.)
    - Entrades `"integrada": true` (rellotge, calculadora, camera): s'afegeixen a `apps`.
-   - La resta (`paquet`, `nom`, `nit`, `apk`): van a `apps_extra`. Si l'APK és a `/var/www/mobil/apks/`,
-     l'script hi posa l'adreça i el sha256, i el mòbil la instal·la sol.
+   - La resta (`paquet`, `nom`, `apk`): van a `apps_extra`. Si l'APK és a `/var/www/mobil/apks/`,
+     l'script hi posa l'adreça i el sha256 (desat a `/var/cache/generar-config-mobil.json`), i el mòbil la instal·la sol.
    - Les apps no permeses, el mòbil les amaga del tot (setApplicationHidden).
    - `"sempre": true`: no depèn de cap interruptor (Tailscale). `"casella": false`: s'instal·la però no surt a l'inici.
    - `vpn` de `base.json` passa tal qual: `{"paquet": "com.tailscale.ipn", "exit_node": "<ID del node filtre-nen>"}`.
      El mòbil fa de Tailscale la VPN sempre activa amb bloqueig i hi fixa aquest exit node (LXC 106, filtre del nen).
      La clau d'entrada (d'un sol ús, etiqueta `tag:nen`) NO va aquí: es passa per USB amb
      `adb shell am broadcast -n cat.casa.llancador/.ClauTailscale --es clau tskey-auth-…`.
-4. El mòbil el baixa de `http://192.168.1.26/configuracio.json` en obrir l'inici i cada 15 minuts.
+4. El mòbil el baixa de `http://192.168.1.26/configuracio.json` cada minut mentre es veu l'inici, i cada 15 minuts si no.
 5. **Navegador amb horari:** si `base.json` té `"navegador": {"paquet": "…"}`, l'script hi afegeix la franja
    i els minuts de feiners i de cap de setmana de HA (`input_datetime.mobil_navegador_*_inici/fi`,
    `input_number.mobil_navegador_*_minuts`; 0 minuts = aquell dia no es pot navegar). El mòbil amaga el
@@ -85,3 +94,19 @@ jq --slurpfile n /root/cataleg-nou.json \
     L'script hi posa `"barra": [...]` amb la clau de cada app (les integrades per id: Telèfon → `telefon`,
     Càmera → `camera`, Com funciona → `com_funciona`, Fons → `fons`…; la resta pel `nom` del catàleg,
     que van pel `paquet`). Si totes són «Cap», no hi posa `barra` i el mòbil fa servir Telèfon, Xat, Càmera i Llanterna.
+
+## Modes, temps de joc i icones (01/2027)
+
+Ordre per posar-ho en marxa (fer còpia `.bak-AAAAMMDD` de cada fitxer abans de canviar-lo):
+
+1. HA: crear la llista de tasques «Mòbil propera» (`todo.mobil_propera`).
+2. HA: `paquet-mobil-modes.yaml` → `/config/packages/mobil_modes.yaml`, i reiniciar HA.
+3. HA: executar **una vegada** `script.mobil_passar_a_modes` (passa els selectors i l'horari de nit d'abans).
+4. LXC 108: `preparar-icones` i els SVG; executar-lo. Després, a HA, `script.mobil_baixar_icones`.
+   Si `/config/www` no existia, cal reiniciar HA una altra vegada perquè serveixi `/local`.
+5. LXC 108: `generar-config-mobil` nou. Primer `generar-config-mobil --prova`.
+6. HA: `script-resoldre-peticio.yaml`, les dues automatitzacions de contactes i les targetes.
+7. Mòbil: Llançador nou.
+
+El Llançador antic continua funcionant amb la configuració nova (sense mode escola ni temps de joc), i el nou amb
+l'antiga. Els selectors `input_select.mobil_app_*` i `mode_nit_*` es poden treure de HA quan tot estigui provat.

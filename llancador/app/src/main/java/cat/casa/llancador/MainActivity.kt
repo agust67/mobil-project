@@ -29,6 +29,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import java.time.LocalDateTime
 
 /**
  * Pantalla d'inici del mòbil, tipus iPhone.
@@ -38,7 +39,7 @@ import androidx.core.view.WindowInsetsCompat
  * Les apps permeses surten en graella de quatre columnes directament sobre el fons,
  * i a baix hi ha una barra fixa amb les 4 apps triades des de casa (HA), sense nom,
  * com el Dock de l'iPhone. «Com funciona» i «Fons» són dues apps més.
- * Al mode nit només queden les apps de nit. El 112 és al panell de dalt (Tile112).
+ * Als modes nit i escola només queden les apps que no bloquegen. El 112 és al panell de dalt (Tile112).
  *
  * Com a Device Owner, en mostrar-se aplica les normes del mòbil i, si cal,
  * demana els papers de filtre de trucades entrants i sortints, i afegir el
@@ -53,8 +54,6 @@ class MainActivity : AppCompatActivity() {
         val etiqueta: Int,
         val icona: Int,
         val fons: Int,
-        /** Si també surt al mode nit. */
-        val deNit: Boolean,
         val obrir: () -> Unit
     )
 
@@ -84,33 +83,33 @@ class MainActivity : AppCompatActivity() {
     /** Totes les apps que sap obrir el Llançador. La configuració tria quines surten. */
     private val apps: Map<String, App> by lazy {
         mapOf(
-            "telefon" to App(R.string.app_telefon, R.drawable.ic_telefon, R.drawable.fons_icona_telefon, true) {
+            "telefon" to App(R.string.app_telefon, R.drawable.ic_telefon, R.drawable.fons_icona_telefon) {
                 startActivity(Intent(this, ContactesActivity::class.java))
             },
-            "llanterna" to App(R.string.app_llanterna, R.drawable.ic_llanterna, R.drawable.fons_icona_llanterna, true) {
+            "llanterna" to App(R.string.app_llanterna, R.drawable.ic_llanterna, R.drawable.fons_icona_llanterna) {
                 if (!llanterna.canviar()) {
                     Toast.makeText(this, R.string.sense_llanterna, Toast.LENGTH_SHORT).show()
                 }
             },
-            "rellotge" to App(R.string.app_rellotge, R.drawable.ic_rellotge, R.drawable.fons_icona_rellotge, true) {
+            "rellotge" to App(R.string.app_rellotge, R.drawable.ic_rellotge, R.drawable.fons_icona_rellotge) {
                 obrirApp(Intent(AlarmClock.ACTION_SHOW_ALARMS))
             },
-            "calculadora" to App(R.string.app_calculadora, R.drawable.ic_calculadora, R.drawable.fons_icona_calculadora, false) {
+            "calculadora" to App(R.string.app_calculadora, R.drawable.ic_calculadora, R.drawable.fons_icona_calculadora) {
                 obrirApp(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR))
             },
-            "camera" to App(R.string.app_camera, R.drawable.ic_camera, R.drawable.fons_icona_camera, false) {
+            "camera" to App(R.string.app_camera, R.drawable.ic_camera, R.drawable.fons_icona_camera) {
                 obrirApp(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
             }
         )
     }
 
-    /** Apps pròpies del Llançador que surten sempre, també de nit, al final de la graella. */
+    /** Apps pròpies del Llançador que surten sempre, a qualsevol hora, al final de la graella. */
     private val appsSempre: Map<String, App> by lazy {
         mapOf(
-            "com_funciona" to App(R.string.app_com_funciona, R.drawable.ic_ajuda, R.drawable.fons_icona_ajuda, true) {
+            "com_funciona" to App(R.string.app_com_funciona, R.drawable.ic_ajuda, R.drawable.fons_icona_ajuda) {
                 startActivity(Intent(this, ComFuncionaActivity::class.java))
             },
-            "fons" to App(R.string.app_fons, R.drawable.ic_fons, R.drawable.fons_icona_fons, true) {
+            "fons" to App(R.string.app_fons, R.drawable.ic_fons, R.drawable.fons_icona_fons) {
                 obrirFons()
             }
         )
@@ -129,8 +128,8 @@ class MainActivity : AppCompatActivity() {
         }
 
     /**
-     * Cada mig minut comprovem si ha començat o acabat el mode nit,
-     * i si toca baixar la configuració del servidor (com a molt cada 15 minuts).
+     * Cada mig minut comprovem si ha començat o acabat algun mode (nit, escola), si s'ha
+     * acabat algun temps, i si toca baixar la configuració del servidor (cada minut).
      */
     private val rellotge = Handler(Looper.getMainLooper())
     private val revisarModeNit = object : Runnable {
@@ -167,27 +166,23 @@ class MainActivity : AppCompatActivity() {
         llanterna = Llanterna(this) { encesa -> pintarLlanterna(encesa) }
 
         botoTreure.setOnClickListener { deixarDeSerPropietari() }
-        // Proves: amaga el panell de proves un minut, per veure com queda l'inici sense.
-        findViewById<View>(R.id.boto_amagar_proves).setOnClickListener {
-            provesAmagadesFins = System.currentTimeMillis() + AMAGAR_PROVES_MS
-            grupProves.visibility = View.GONE
-            rellotge.removeCallbacks(tornarAMostrarProves)
-            rellotge.postDelayed(tornarAMostrarProves, AMAGAR_PROVES_MS)
-        }
+        // Proves: amaga el panell de proves 1 o 5 minuts, per veure com queda l'inici sense.
+        findViewById<View>(R.id.boto_amagar_proves).setOnClickListener { amagarProves(minuts = 1) }
+        findViewById<View>(R.id.boto_amagar_proves_5).setOnClickListener { amagarProves(minuts = 5) }
         // Proves: tocar la línia d'estat baixa la configuració del servidor ara mateix.
         textEstat.setOnClickListener {
             Toast.makeText(this, R.string.baixant_config, Toast.LENGTH_SHORT).show()
             baixarConfig(forcar = true)
         }
-        // Proves: cada toc passa per segons l'horari → forçar nit → forçar dia → ...
+        // Proves: cada toc passa per segons l'horari → nit → escola → cap mode → ...
         botoModeNit.setOnClickListener {
-            Normes.forcarModeNit = when (Normes.forcarModeNit) {
-                null -> true
-                true -> false
-                false -> null
+            Normes.forcat = when (Normes.forcat) {
+                null -> Mode.NIT
+                Mode.NIT -> Mode.ESCOLA
+                Mode.ESCOLA -> Normes.CAP_MODE
+                else -> null
             }
-            mostrarApps()
-            mostrarEstat()
+            gestionarApps()
         }
 
         // A la pantalla d'inici, el botó Enrere no ha de fer res.
@@ -214,6 +209,15 @@ class MainActivity : AppCompatActivity() {
             .setDuration(320)
             .setInterpolator(DecelerateInterpolator())
             .start()
+    }
+
+    /** Proves: amaga el panell de proves una estona. */
+    private fun amagarProves(minuts: Int) {
+        val espera = minuts * 60_000L
+        provesAmagadesFins = System.currentTimeMillis() + espera
+        grupProves.visibility = View.GONE
+        rellotge.removeCallbacks(tornarAMostrarProves)
+        rellotge.postDelayed(tornarAMostrarProves, espera)
     }
 
     private fun obrirFons() {
@@ -262,13 +266,13 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Dibuixa les apps permeses: les de la barra de baix (triades des de HA) i la resta en
-     * files de quatre a la graella. Al mode nit, només les de nit.
+     * files de quatre a la graella. En un mode (nit, escola), només les que no bloqueja.
      */
     private fun mostrarApps() {
         val config = Configuracio.llegir(this)
-        val nit = Normes.modeNitActiu(config)
-        textModeNit.visibility = if (nit) View.VISIBLE else View.GONE
-        config.modeNit?.let { textModeNit.text = getString(R.string.mode_nit_fins, it.fi.toString()) }
+        val textMode = textDelMode(config)
+        textModeNit.visibility = if (textMode != null) View.VISIBLE else View.GONE
+        textModeNit.text = textMode
 
         // Apps integrades del Llançador (amb la nostra icona)...
         val caselles = mutableListOf<Casella>()
@@ -280,20 +284,24 @@ class MainActivity : AppCompatActivity() {
             }, app.obrir)
         }
         config.apps.mapNotNull { clau -> apps[clau]?.let { clau to it } }
-            .filter { (clau, app) -> !nit || Normes.integradaDeNit(config, clau, app.deNit) }
+            .filter { (clau, _) -> !Normes.appBloquejada(config, clau) }
             .forEach { (clau, app) -> integrada(clau, app) }
         // ...i les altres apps permeses des de casa (amb la seva pròpia icona), si ja hi són.
-        // El navegador amb horari: fora de la franja o sense minuts no surt; dins, diu quants en queden.
-        val navegador = config.navegador
-        val estatNavegador = if (navegador != null) TempsNavegador.estat(this, config) else null
+        // El navegador i els jocs: fora d'hora o sense minuts no surten; si no, diuen quants en queden.
+        val temps = buildMap {
+            config.joc?.let { joc ->
+                val estat = TempsNavegador.estatJoc(this@MainActivity, config)
+                joc.apps.forEach { put(it, estat) }
+            }
+            config.navegador?.let { put(it.paquet, TempsNavegador.estat(this@MainActivity, config)) }
+        }
         config.appsExtra
-            .filter { it.casella && (!nit || it.deNit) }
-            .filter { navegador == null || it.paquet != navegador.paquet || estatNavegador?.permes == true }
+            .filter { it.casella && !Normes.appBloquejada(config, it.paquet) }
+            .filter { temps[it.paquet]?.permes != false }
             .forEach { extra ->
                 val obrir = packageManager.getLaunchIntentForPackage(extra.paquet) ?: return@forEach
                 val iconaApp = runCatching { packageManager.getApplicationIcon(extra.paquet) }.getOrNull()
-                val etiqueta = estatNavegador?.minutsQueden
-                    ?.takeIf { extra.paquet == navegador?.paquet }
+                val etiqueta = temps[extra.paquet]?.minutsQueden
                     ?.let { getString(R.string.nom_amb_minuts, extra.nom, it) }
                     ?: extra.nom
                 caselles += Casella(extra.paquet, { icona, nom ->
@@ -301,10 +309,13 @@ class MainActivity : AppCompatActivity() {
                     icona.background = null
                     icona.setPadding(0, 0, 0, 0)
                     nom.text = etiqueta
-                    // El navegador porta els minuts en una segona línia.
+                    // Els minuts que queden van en una segona línia.
                     nom.maxLines = if (etiqueta.contains('\n')) 2 else 1
                     nom.gravity = android.view.Gravity.CENTER_HORIZONTAL
-                }, { obrirApp(obrir) })
+                }, {
+                    obrirApp(obrir)
+                    if (extra.paquet in temps) programarLimit()
+                })
             }
         // ...i al final, «Com funciona» i «Fons», que hi són sempre.
         appsSempre.forEach { (clau, app) -> integrada(clau, app) }
@@ -332,6 +343,23 @@ class MainActivity : AppCompatActivity() {
             graellaApps.addView(fila)
         }
         pintarLlanterna(llanterna.encesa)
+    }
+
+    /** «Mode escola fins a les 17:00», o null si ara no hi ha cap mode actiu. */
+    private fun textDelMode(config: Configuracio): String? {
+        val ara = LocalDateTime.now()
+        val actius = Normes.modesActius(config, ara)
+        // Si se'n solapen dos, el que acaba més tard.
+        val mode = actius.maxByOrNull { it.fiSiActiu(ara) ?: ara } ?: return null
+        // Forçat des de les proves, fora del seu horari: no té hora de fi.
+        val fi = mode.fiSiActiu(ara) ?: return mode.nom
+        return getString(R.string.mode_fins, mode.nom, fi.toLocalTime().toString())
+    }
+
+    /** En obrir una app amb minuts, programa la revisió per al moment exacte que s'acabin. */
+    private fun programarLimit() {
+        val app = applicationContext
+        Thread { TempsNavegador.programarRevisio(app, Configuracio.llegir(app), obrintApp = true) }.start()
     }
 
     /** Afegeix una app (icona i, a la graella, el nom) a una fila de la graella o a la barra de baix. */
@@ -473,14 +501,15 @@ class MainActivity : AppCompatActivity() {
             ServidorConfig.estat(this),
             AppsGestionades.quantesAmagades(this),
             getString(if (VpnObligatoria.activa(this)) R.string.estat_vpn_si else R.string.estat_vpn_no),
-            estatNavegador()
+            estatNavegador() + "\n" + estatJoc()
         )
         botoTreure.visibility = if (somPropietaris) View.VISIBLE else View.GONE
         botoModeNit.setText(
-            when (Normes.forcarModeNit) {
+            when (Normes.forcat) {
                 null -> R.string.boto_mode_horari
-                true -> R.string.boto_mode_nit_forcat
-                false -> R.string.boto_mode_dia_forcat
+                Mode.NIT -> R.string.boto_mode_nit_forcat
+                Mode.ESCOLA -> R.string.boto_mode_escola_forcat
+                else -> R.string.boto_mode_cap_forcat
             }
         )
     }
@@ -504,6 +533,18 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    /** Proves: minuts de joc fets avui entre totes les apps de joc. */
+    private fun estatJoc(): String {
+        val config = Configuracio.llegir(this)
+        val joc = config.joc ?: return getString(R.string.estat_joc_cap)
+        return getString(
+            R.string.estat_joc,
+            TempsNavegador.minutsJocAvui(this, joc)?.toString() ?: "?",
+            TempsNavegador.minutsJocPermesos(joc),
+            joc.apps.size
+        )
+    }
+
     /** Només per a proves: desfà les normes i deixa de ser Device Owner sense resetejar el mòbil. */
     @Suppress("DEPRECATION")
     private fun deixarDeSerPropietari() {
@@ -515,7 +556,6 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         val ROLS = listOf(RoleManager.ROLE_CALL_SCREENING, RoleManager.ROLE_CALL_REDIRECTION)
         const val CLAU_TILE_112 = "tile_112_afegit"
-        const val AMAGAR_PROVES_MS = 60_000L
 
         /** Barra de baix si HA encara no n'envia cap: Telèfon, Xat, Càmera i Llanterna. */
         val BARRA_PER_DEFECTE = listOf("telefon", "chat.fluffy.fluffychat", "camera", "llanterna")

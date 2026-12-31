@@ -1,208 +1,323 @@
-#!/bin/bash
-# Genera /var/www/mobil/configuracio.json a partir de:
-#   - /etc/gestio-mobil/base.json (apps i grups permesos de nit)
-#   - HA: horari del mode nit (input_datetime), contactes (llistes todo)
-#     i apps permeses: selector input_select.mobil_app_<id> (Apagada / Només de dia / Sempre)
-#     o, si no n'hi ha, interruptor input_boolean.mobil_app_<id>; les marcades "sempre": true,
-#     com Tailscale o ntfy, hi són sempre, també de nit).
-#   - HA: navegador amb horari (si base.json té "navegador"): franja i minuts
-#     de feiners i de cap de setmana (input_datetime / input_number mobil_navegador_*).
-#   - Fons de pantalla aprovats: les imatges .jpg/.png de /var/www/mobil/fons.
-#   - HA: barra fixa de baix de l'inici (input_select.mobil_barra_1..4, nom de l'app o «Cap»).
-# Si HA no respon o dona valors estranys, no toca el fitxer.
-set -euo pipefail
-# Que un error dins de $(...) també aturi l'script (p. ex. HA no respon).
-shopt -s inherit_errexit
-. /etc/gestio-mobil/ha.env
-HA=http://192.168.1.15:8123
-BASE=/etc/gestio-mobil/base.json
-DESTI=/var/www/mobil/configuracio.json
-APKS=/var/www/mobil/apks
-URL_APKS=http://192.168.1.26/apks
-FONS=/var/www/mobil/fons
-URL_FONS=http://192.168.1.26/fons
+#!/usr/bin/env python3
+"""Genera /var/www/mobil/configuracio.json (el que baixa el mòbil) a partir de:
 
-llegir_hora() {
-    local h
-    h=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" "$HA/api/states/$1" | jq -er .state | cut -c1-5)
-    [[ "$h" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "Valor estrany a $1: $h" >&2; exit 1; }
-    echo "$h"
+- /etc/gestio-mobil/base.json: catàleg d'apps, navegador, VPN i adreça de peticions.
+- HA, tot llegit d'un cop:
+  - Contactes: llistes todo.mobil_propera (família propera), mobil_familia i mobil_amics.
+    Una línia marcada com a feta vol dir contacte desactivat.
+  - Apps activades: input_boolean.mobil_activa_<id>. Les "sempre": true del catàleg
+    (Tailscale, ntfy) no depenen de HA.
+  - Mode nit i mode escola: horari de cada dia (input_datetime.mobil_nit_<dia>_inici/_fi i
+    mobil_escola_<dia>_inici/_fi) i apps bloquejades (input_boolean.mobil_nit_<id> i
+    mobil_escola_<id>). L'escola només compta els dies amb input_boolean.mobil_escola_dia_<dia>
+    encès, i no abans del dia que segueix input_datetime.mobil_sense_escola_fins.
+  - Temps de joc: apps amb input_boolean.mobil_joc_<id> encès, que comparteixen els minuts de
+    input_number.mobil_joc_feiners_minuts / mobil_joc_cap_setmana_minuts.
+  - Navegador: franja i minuts (mobil_navegador_*).
+  - Barra de baix de l'inici: input_select.mobil_barra_1..4.
+- Els fons de pantalla de /var/www/mobil/fons.
+
+Si HA no respon o dona valors estranys, no toca el fitxer. Només fa servir la biblioteca
+estàndard de Python. Amb --prova escriu el resultat a la pantalla i no toca res.
+"""
+import datetime
+import hashlib
+import json
+import os
+import re
+import shlex
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+HA = os.environ.get("HA_URL", "http://192.168.1.15:8123")
+CONF = Path(os.environ.get("MOBIL_CONF", "/etc/gestio-mobil"))
+WEB = Path(os.environ.get("MOBIL_WEB", "/var/www/mobil"))
+CACHE = Path(os.environ.get("MOBIL_CACHE", "/var/cache/generar-config-mobil.json"))
+URL_WEB = "http://192.168.1.26"
+
+DIES = ["dilluns", "dimarts", "dimecres", "dijous", "divendres", "dissabte", "diumenge"]
+# Llistes de contactes de HA, de més a menys propera. Si un número és a dues llistes, val la primera.
+GRUPS = {"todo.mobil_propera": "propera", "todo.mobil_familia": "familia", "todo.mobil_amics": "amics"}
+# Amb qui es pot parlar mentre dura cada mode.
+GRUPS_NIT = ["propera", "familia"]
+GRUPS_ESCOLA = ["propera"]
+# Apps del Llançador que no són al catàleg, pel nom que tenen als selectors de la barra.
+BARRA_FIXES = {
+    "Telèfon": "telefon", "Llanterna": "llanterna", "Rellotge": "rellotge", "Calculadora": "calculadora",
+    "Càmera": "camera", "Com funciona": "com_funciona", "Fons": "fons",
 }
 
-llegir_contactes() {
-    curl -sf --max-time 10 -X POST \
-        -H "Authorization: Bearer $HA_TOKEN" -H "Content-Type: application/json" \
-        -d '{"entity_id":["todo.mobil_familia","todo.mobil_amics"]}' \
-        "$HA/api/services/todo/get_items?return_response" |
-    jq -c '.service_response as $r
-        | [ ($r["todo.mobil_familia"].items[]? | select(.status == "needs_action") | {s: .summary, g: "familia"}),
-            ($r["todo.mobil_amics"].items[]?   | select(.status == "needs_action") | {s: .summary, g: "amics"}) ]
-        | [ .[] | . as $c
-            | ($c.s | capture("^\\s*(?<nom>.*?)\\s+(?<tel>\\+?[0-9][0-9 ]{6,}[0-9])\\s*$")?)
-            | select(.nom != "")
-            | {nom: .nom,
-               telefon: (.tel | gsub(" "; "") | if startswith("+") then . else "+34" + . end),
-               grup: $c.g} ]'
-}
 
-# Cert si l'interruptor de HA està encès. Si no existeix o falla, apagat.
-interruptor_ences() {
-    local estat
-    estat=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" "$HA/api/states/$1" | jq -r .state) || return 1
-    [ "$estat" = "on" ]
-}
+class Error(Exception):
+    """Alguna dada no és com toca: no s'ha de tocar el fitxer."""
 
-# Com està cada app del catàleg a HA: escriu «apagada», «dia» (només de dia) o «sempre».
-# Primer mira el selector input_select.mobil_app_<id> («Apagada» / «Només de dia» / «Sempre»).
-# Si no n'hi ha (p. ex. el navegador, o HA encara sense el paquet nou), fa servir l'interruptor
-# input_boolean.mobil_app_<id> i, per a la nit, el que digui el catàleg ("nit": true).
-estat_app() {
-    local id=$1 nit_cataleg=$2 opcio
-    if opcio=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
-            "$HA/api/states/input_select.mobil_app_$id" | jq -er .state); then
-        case "$opcio" in
-            "Apagada") echo apagada; return ;;
-            "Només de dia") echo dia; return ;;
-            "Sempre") echo sempre; return ;;
-        esac
-        # Valor estrany (p. ex. «unavailable»): continuem amb l'interruptor.
-    fi
-    if interruptor_ences "input_boolean.mobil_app_$id"; then
-        if [ "$nit_cataleg" = "true" ]; then echo sempre; else echo dia; fi
-    else
-        echo apagada
-    fi
-}
 
-# Apps del catàleg (base.json → "cataleg") permeses a HA.
-# Torna {"apps": [ids integrades], "apps_nit": [ids integrades permeses de nit],
-#        "apps_extra": [apps per paquet, amb "nit"]}.
-llegir_apps() {
-    local integrades="[]" integrades_nit="[]" extres="[]" entrada id fitxer suma estat nit
-    while read -r entrada; do
-        [ -n "$entrada" ] || continue
-        id=$(jq -r .id <<<"$entrada")
-        # Les apps marcades "sempre" (p. ex. Tailscale, ntfy) no depenen de HA i funcionen també de nit.
-        if [ "$(jq -r '.sempre // false' <<<"$entrada")" = "true" ]; then
-            estat=sempre
-        else
-            estat=$(estat_app "$id" "$(jq -r '.nit // false' <<<"$entrada")")
-        fi
-        [ "$estat" != "apagada" ] || continue
-        if [ "$estat" = "sempre" ]; then nit=true; else nit=false; fi
-        if [ "$(jq -r '.integrada // false' <<<"$entrada")" = "true" ]; then
-            integrades=$(jq -c --arg id "$id" '. + [$id]' <<<"$integrades")
-            if [ "$nit" = "true" ]; then
-                integrades_nit=$(jq -c --arg id "$id" '. + [$id]' <<<"$integrades_nit")
-            fi
-        else
-            entrada=$(jq -c --argjson n "$nit" '.nit = $n' <<<"$entrada")
-            fitxer=$(jq -r '.apk // empty' <<<"$entrada")
-            if [ -n "$fitxer" ] && [ -f "$APKS/$fitxer" ]; then
-                suma=$(sha256sum "$APKS/$fitxer" | cut -d' ' -f1)
-                entrada=$(jq -c --arg u "$URL_APKS/$fitxer" --arg s "$suma" '.apk = $u | .sha256 = $s' <<<"$entrada")
-            else
-                entrada=$(jq -c 'del(.apk)' <<<"$entrada")
-            fi
-            extres=$(jq -c --argjson e "$entrada" '. + [$e | del(.id, .sempre, .fdroid, .github, .patro)]' <<<"$extres")
-        fi
-    done < <(jq -c '.cataleg[]?' "$BASE")
-    jq -nc --argjson a "$integrades" --argjson an "$integrades_nit" --argjson x "$extres" \
-        '{apps: $a, apps_nit: $an, apps_extra: $x}'
-}
+def llegir_token():
+    for linia in (CONF / "ha.env").read_text().splitlines():
+        nom, _, valor = linia.strip().removeprefix("export ").partition("=")
+        if nom == "HA_TOKEN":
+            return "".join(shlex.split(valor))
+    raise Error("ha.env no té HA_TOKEN")
 
-# Número sencer d'un input_number de HA (p. ex. minuts). Si falla o és estrany, s'atura.
-llegir_numero() {
-    local n
-    n=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" "$HA/api/states/$1" | jq -er '.state | tonumber | floor')
-    [[ "$n" =~ ^[0-9]+$ ]] || { echo "Valor estrany a $1: $n" >&2; exit 1; }
-    echo "$n"
-}
 
-# Franja del navegador d'un tipus de dia (feiners o cap_setmana): {"inici","fi","minuts"},
-# o null si els minuts són 0 (aquell tipus de dia no es pot navegar).
-llegir_franja() {
-    local i f m
-    i=$(llegir_hora "input_datetime.mobil_navegador_$1_inici")
-    f=$(llegir_hora "input_datetime.mobil_navegador_$1_fi")
-    m=$(llegir_numero "input_number.mobil_navegador_$1_minuts")
-    if [ "$m" -eq 0 ] || [[ ! "$i" < "$f" ]]; then echo null; return; fi
-    jq -nc --arg i "$i" --arg f "$f" --argjson m "$m" '{inici: $i, fi: $f, minuts: $m}'
-}
+class HomeAssistant:
+    def __init__(self, token):
+        self.token = token
+        self.estats = {e["entity_id"]: e["state"] for e in self._demanar("/api/states")}
 
-# Navegador amb horari: el paquet ve de base.json ("navegador": {"paquet": "..."}),
-# l'horari i els minuts, de HA. Si base.json no en té, null (navegador sense límits).
-llegir_navegador() {
-    local paquet feiners cap_setmana
-    paquet=$(jq -r '.navegador.paquet // empty' "$BASE")
-    [ -n "$paquet" ] || { echo null; return; }
-    feiners=$(llegir_franja feiners)
-    cap_setmana=$(llegir_franja cap_setmana)
-    jq -nc --arg p "$paquet" --argjson fe "$feiners" --argjson cs "$cap_setmana" \
-        '{paquet: $p, feiners: $fe, cap_setmana: $cs}'
-}
+    def _demanar(self, cami, dades=None):
+        peticio = urllib.request.Request(
+            HA + cami,
+            data=None if dades is None else json.dumps(dades).encode(),
+            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(peticio, timeout=15) as resposta:
+            return json.load(resposta)
 
-# Fons de pantalla aprovats: adreça de cada imatge de $FONS. La «v» canvia si es
-# canvia la imatge, perquè el mòbil la torni a baixar.
-llegir_fons() {
-    local llista="[]" fitxer nom versio
-    shopt -s nullglob
-    for fitxer in "$FONS"/*.jpg "$FONS"/*.jpeg "$FONS"/*.png; do
-        nom=$(basename "$fitxer")
-        [[ "$nom" =~ ^[A-Za-z0-9._-]+$ ]] || continue
-        versio=$(stat -c %Y-%s "$fitxer")
-        llista=$(jq -c --arg u "$URL_FONS/$nom?v=$versio" '. + [$u]' <<<"$llista")
-    done
-    shopt -u nullglob
-    echo "$llista"
-}
+    def estat(self, entitat):
+        valor = self.estats.get(entitat)
+        if valor in (None, "unknown", "unavailable", ""):
+            raise Error(f"{entitat} no existeix o no té valor ({valor})")
+        return valor
 
-# Barra fixa de baix de l'inici: fins a 4 apps triades a HA (input_select.mobil_barra_1..4).
-# Cada opció és el nom d'una app: les integrades del Llançador (Telèfon, Llanterna, Rellotge,
-# Calculadora, Càmera, Com funciona, Fons) van per id; la resta es busquen al catàleg pel nom
-# ("nom") i van pel paquet. «Cap», un nom desconegut o un selector que
-# no existeix o no respon, no hi posen res. Torna una llista (pot ser buida).
-llegir_barra() {
-    local barra="[]" n opcio clau
-    for n in 1 2 3 4; do
-        opcio=$(curl -sf --max-time 10 -H "Authorization: Bearer $HA_TOKEN" \
-            "$HA/api/states/input_select.mobil_barra_$n" | jq -er .state) || continue
-        clau=$(jq -r --arg o "$opcio" \
-            'first(({"Telèfon": "telefon", "Llanterna": "llanterna", "Rellotge": "rellotge", "Calculadora": "calculadora",
-                     "Càmera": "camera", "Com funciona": "com_funciona", "Fons": "fons"}[$o] // empty),
-                   ((.cataleg // [])[] | select(.nom == $o) | if .integrada then .id else .paquet end)) // empty' \
-            "$BASE")
-        [ -n "$clau" ] || continue
-        barra=$(jq -c --arg c "$clau" 'if index([$c]) then . else . + [$c] end' <<<"$barra")
-    done
-    echo "$barra"
-}
+    def ences(self, entitat):
+        """Un interruptor que no existeix compta com a apagat (p. ex. una app acabada d'afegir)."""
+        if entitat not in self.estats:
+            print(f"Avís: no hi ha {entitat} a HA; el compto com a apagat", file=sys.stderr)
+            return False
+        valor = self.estat(entitat)
+        if valor not in ("on", "off"):
+            raise Error(f"Valor estrany a {entitat}: {valor}")
+        return valor == "on"
 
-inici=$(llegir_hora input_datetime.mode_nit_inici)
-final=$(llegir_hora input_datetime.mode_nit_fi)
-contactes=$(llegir_contactes)
-[ "$(jq length <<<"$contactes")" -gt 0 ] || { echo "HA no ha tornat cap contacte: no toco res" >&2; exit 1; }
-apps=$(llegir_apps)
-navegador=$(llegir_navegador)
-fons=$(llegir_fons)
-barra=$(llegir_barra)
+    def hora(self, entitat):
+        valor = self.estat(entitat)
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d(:\d\d)?", valor):
+            raise Error(f"Valor estrany a {entitat}: {valor}")
+        return valor[:5]
 
-nou=$(mktemp /var/www/mobil/.nou.XXXXXX)
-trap 'rm -f "$nou"' EXIT
-# Si base.json té catàleg, les apps són les fixes (telèfon, llanterna) + les permeses a HA.
-# apps_nit: les fixes (sempre) + les integrades que HA permet de nit.
-jq --arg i "$inici" --arg f "$final" --argjson c "$contactes" --argjson a "$apps" \
-    --argjson n "$navegador" --argjson fons "$fons" --argjson barra "$barra" \
-    '.mode_nit.inici = $i | .mode_nit.fi = $f | .contactes = $c
-     | if has("cataleg") then (.apps_nit = (.apps + $a.apps_nit) | .apps = (.apps + $a.apps)
-                               | .apps_extra = $a.apps_extra | del(.cataleg)) else . end
-     | if $n == null then del(.navegador) else .navegador = $n end
-     | .fons = $fons
-     | if ($barra | length) > 0 then .barra = $barra else del(.barra) end' \
-    "$BASE" > "$nou"
+    def data(self, entitat):
+        valor = self.estat(entitat)[:10]
+        try:
+            return datetime.date.fromisoformat(valor)
+        except ValueError:
+            raise Error(f"Valor estrany a {entitat}: {valor}") from None
 
-if ! cmp -s "$nou" "$DESTI"; then
-    chmod 644 "$nou"
-    mv "$nou" "$DESTI"
-    echo "Configuració actualitzada: mode nit $inici-$final, $(jq length <<<"$contactes") contactes"
-fi
+    def numero(self, entitat):
+        valor = self.estat(entitat)
+        try:
+            numero = int(float(valor))
+        except ValueError:
+            raise Error(f"Valor estrany a {entitat}: {valor}") from None
+        if numero < 0:
+            raise Error(f"Valor estrany a {entitat}: {valor}")
+        return numero
+
+    def contactes(self):
+        llistes = [llista for llista in GRUPS if llista in self.estats]
+        resposta = self._demanar(
+            "/api/services/todo/get_items?return_response", {"entity_id": llistes}
+        )["service_response"]
+        resultat, vistos = [], set()
+        for llista in llistes:
+            if llista not in resposta:
+                raise Error(f"HA no ha tornat {llista}")
+            for element in resposta[llista]["items"]:
+                if element.get("status") != "needs_action":
+                    continue
+                trobat = re.fullmatch(r"\s*(.+?)\s+(\+?[0-9][0-9 ]{6,}[0-9])\s*", element["summary"])
+                if not trobat:
+                    continue
+                telefon = trobat[2].replace(" ", "")
+                if not telefon.startswith("+"):
+                    telefon = "+34" + telefon
+                if telefon in vistos:
+                    continue
+                vistos.add(telefon)
+                resultat.append({"nom": trobat[1], "telefon": telefon, "grup": GRUPS[llista]})
+        if not resultat:
+            raise Error("HA no ha tornat cap contacte")
+        return resultat
+
+
+def clau(app):
+    """Com anomena el mòbil una app: les integrades per id, la resta pel paquet."""
+    return app["id"] if app.get("integrada") else app["paquet"]
+
+
+def franges(ha, mode, dies):
+    """{"1": {"inici", "fi"}, …} (1 = dilluns). Inici i fi iguals = aquell dia no n'hi ha."""
+    resultat = {}
+    for numero, dia in enumerate(DIES, start=1):
+        if dia not in dies:
+            continue
+        inici, fi = ha.hora(f"input_datetime.mobil_{mode}_{dia}_inici"), ha.hora(f"input_datetime.mobil_{mode}_{dia}_fi")
+        if inici != fi:
+            resultat[str(numero)] = {"inici": inici, "fi": fi}
+    return resultat
+
+
+def llegir_modes(ha, triables):
+    def bloquejades(mode):
+        return [clau(app) for app in triables if ha.ences(f"input_boolean.mobil_{mode}_{app['id']}")]
+
+    nit = {
+        "id": "nit", "nom": "Mode nit", "franges": franges(ha, "nit", DIES),
+        "apps_bloquejades": bloquejades("nit"), "grups_permesos": GRUPS_NIT,
+    }
+    dies_escola = [dia for dia in DIES if ha.ences(f"input_boolean.mobil_escola_dia_{dia}")]
+    escola = {
+        "id": "escola", "nom": "Mode escola", "franges": franges(ha, "escola", dies_escola),
+        "apps_bloquejades": bloquejades("escola"), "grups_permesos": GRUPS_ESCOLA,
+    }
+    for dia, franja in escola["franges"].items():
+        if franja["inici"] > franja["fi"]:
+            raise Error(f"L'escola del dia {dia} acaba abans de començar")
+    sense_fins = ha.data("input_datetime.mobil_sense_escola_fins")
+    if sense_fins >= datetime.date.today():
+        escola["sense_fins"] = sense_fins.isoformat()
+    return [nit, escola]
+
+
+def llegir_joc(ha, triables):
+    # Les apps del sistema i el navegador no tenen interruptor de joc: no poden comptar-hi.
+    apps = [clau(app) for app in triables
+            if f"input_boolean.mobil_joc_{app['id']}" in ha.estats and ha.ences(f"input_boolean.mobil_joc_{app['id']}")]
+    return {
+        "apps": apps,
+        "feiners": ha.numero("input_number.mobil_joc_feiners_minuts"),
+        "cap_setmana": ha.numero("input_number.mobil_joc_cap_setmana_minuts"),
+    } if apps else None
+
+
+def llegir_navegador(ha, base):
+    paquet = (base.get("navegador") or {}).get("paquet")
+    if not paquet:
+        return None
+
+    def franja(tipus):
+        inici = ha.hora(f"input_datetime.mobil_navegador_{tipus}_inici")
+        fi = ha.hora(f"input_datetime.mobil_navegador_{tipus}_fi")
+        minuts = ha.numero(f"input_number.mobil_navegador_{tipus}_minuts")
+        return {"inici": inici, "fi": fi, "minuts": minuts} if minuts and inici < fi else None
+
+    return {"paquet": paquet, "feiners": franja("feiners"), "cap_setmana": franja("cap_setmana")}
+
+
+def llegir_barra(ha, cataleg):
+    """Fins a 4 apps, pel nom que surt al selector. «Cap» o un nom desconegut no hi posen res."""
+    per_nom = {app["nom"]: clau(app) for app in cataleg if app.get("nom")} | BARRA_FIXES
+    claus = (per_nom.get(ha.estats.get(f"input_select.mobil_barra_{n}")) for n in range(1, 5))
+    return list(dict.fromkeys(c for c in claus if c))
+
+
+def llegir_fons():
+    """Adreça de cada imatge. La «v» canvia si es canvia la imatge, perquè el mòbil la torni a baixar."""
+    adreces = []
+    for fitxer in sorted((WEB / "fons").glob("*")):
+        if re.fullmatch(r"[A-Za-z0-9._-]+\.(jpg|jpeg|png)", fitxer.name) and not fitxer.name.startswith("."):
+            info = fitxer.stat()
+            adreces.append(f"{URL_WEB}/fons/{fitxer.name}?v={int(info.st_mtime)}-{info.st_size}")
+    return adreces
+
+
+class Sumes:
+    """sha256 dels APK. Es recorden mentre el fitxer no canvia, per no llegir-los tots cada minut."""
+
+    def __init__(self):
+        try:
+            self.desades = json.loads(CACHE.read_text())
+        except (OSError, ValueError):
+            self.desades = {}
+        self.noves = {}
+
+    def de(self, fitxer):
+        info = fitxer.stat()
+        marca = f"{info.st_mtime_ns}-{info.st_size}-{info.st_ino}"
+        desada = self.desades.get(fitxer.name)
+        if not desada or desada[0] != marca:
+            with fitxer.open("rb") as obert:
+                desada = [marca, hashlib.file_digest(obert, "sha256").hexdigest()]
+        self.noves[fitxer.name] = desada
+        return desada[1]
+
+    def desar(self):
+        if self.noves != self.desades:
+            CACHE.write_text(json.dumps(self.noves))
+
+
+def generar(ha, base, sumes):
+    cataleg = base["cataleg"]
+    triables = [app for app in cataleg if not app.get("sempre")]
+    actives = [app for app in cataleg if app.get("sempre") or ha.ences(f"input_boolean.mobil_activa_{app['id']}")]
+    modes = llegir_modes(ha, triables)
+    de_nit = set(modes[0]["apps_bloquejades"])
+
+    extres = []
+    for app in actives:
+        if app.get("integrada"):
+            continue
+        extra = {k: v for k, v in app.items() if k not in ("id", "sempre", "fdroid", "github", "patro", "apk")}
+        extra["nit"] = clau(app) not in de_nit
+        fitxer = WEB / "apks" / app["apk"] if app.get("apk") else None
+        if fitxer and fitxer.is_file():
+            extra["apk"] = f"{URL_WEB}/apks/{fitxer.name}"
+            extra["sha256"] = sumes.de(fitxer)
+        extres.append(extra)
+
+    integrades = [app["id"] for app in actives if app.get("integrada")]
+    config = {k: v for k, v in base.items() if k not in ("cataleg", "navegador", "mode_nit", "abi")}
+    config |= {
+        "contactes": ha.contactes(),
+        "apps": base["apps"] + integrades,
+        "apps_extra": extres,
+        "modes": modes,
+        "fons": llegir_fons(),
+        # Per als Llançadors d'abans dels modes per dia: el mode nit d'avui.
+        "apps_nit": base["apps"] + [app for app in integrades if app not in de_nit],
+    }
+    avui = modes[0]["franges"].get(str(datetime.date.today().isoweekday()))
+    if avui:
+        config["mode_nit"] = avui | {"grups_permesos": GRUPS_NIT}
+    for nom, valor in (("joc", llegir_joc(ha, triables)), ("navegador", llegir_navegador(ha, base)),
+                       ("barra", llegir_barra(ha, cataleg))):
+        if valor:
+            config[nom] = valor
+    return config
+
+
+def main():
+    base = json.loads((CONF / "base.json").read_text())
+    ha = HomeAssistant(llegir_token())
+    sumes = Sumes()
+    config = generar(ha, base, sumes)
+    text = json.dumps(config, ensure_ascii=False, indent=2) + "\n"
+    if "--prova" in sys.argv[1:]:
+        # Sense l'adreça de peticions, que porta l'identificador secret del webhook.
+        print(json.dumps(config | {"peticions_url": "(amagada)"}, ensure_ascii=False, indent=2))
+        return
+    sumes.desar()
+    desti = WEB / "configuracio.json"
+    if desti.exists() and desti.read_text() == text:
+        return
+    descriptor, nou = tempfile.mkstemp(prefix=".nou.", dir=WEB)
+    try:
+        with os.fdopen(descriptor, "w") as fitxer:
+            fitxer.write(text)
+        os.chmod(nou, 0o644)
+        os.replace(nou, desti)
+    except BaseException:
+        os.unlink(nou)
+        raise
+    print(f"Configuració actualitzada: {len(config['contactes'])} contactes, "
+          f"{len(config['apps']) + len(config['apps_extra'])} apps")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (Error, OSError, ValueError, KeyError) as error:
+        print(f"No toco res: {error!r}", file=sys.stderr)
+        sys.exit(1)

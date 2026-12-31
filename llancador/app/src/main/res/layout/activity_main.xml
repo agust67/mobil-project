@@ -19,7 +19,7 @@
         android:paddingTop="16dp"
         android:paddingBottom="10dp">
 
-        <!-- Només surt al mode nit. -->
+        <!-- Només surt als modes nit i escola. -->
         <TextView
             android:id="@+id/text_mode_nit"
             style="@style/TextSobreFons"
@@ -69,7 +69,7 @@
     </LinearLayout>
 
     <!-- Només en versions de desenvolupament (ho decideix el codi): panell de proves al mig de la
-         pantalla, perquè no tapi la barra de baix. «Amaga 1 min» l'amaga per veure l'inici net. -->
+         pantalla, perquè no tapi la barra de baix. «Amaga 1 min» i «Amaga 5 min» l'amaguen per veure l'inici net. -->
     <LinearLayout
         android:id="@+id/grup_proves"
         android:layout_width="wrap_content"
@@ -118,13 +118,29 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/boto_amagar_proves"
-            style="?attr/materialButtonOutlinedStyle"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/boto_amagar_proves"
-            android:textColor="@android:color/white"
-            android:textSize="12sp" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/boto_amagar_proves"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/boto_amagar_proves"
+                android:textColor="@android:color/white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/boto_amagar_proves_5"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/boto_amagar_proves_5"
+                android:textColor="@android:color/white"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

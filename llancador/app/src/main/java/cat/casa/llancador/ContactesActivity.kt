@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputFilter
 import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
@@ -29,8 +30,8 @@ import androidx.core.view.WindowInsetsCompat
  * Pantalla Telèfon: la llista de contactes permesos.
  *
  * Cada fila té un cercle amb la inicial, el nom i, a la dreta, un botó per
- * trucar i un per escriure (el xat encara no està fet). Al mode nit només
- * surten els contactes dels grups permesos de nit. Es truca directament,
+ * trucar i un per escriure (el xat encara no està fet). En un mode (nit, escola) només
+ * surten els contactes dels grups que permet. Es truca directament,
  * sense passar per l'app de Telèfon, perquè no es pugui marcar cap altre número.
  *
  * A baix hi ha el botó «Proposar contacte»: la petició va als pares (HA) i,
@@ -81,7 +82,7 @@ class ContactesActivity : AppCompatActivity() {
 
     private fun refrescar() {
         val config = Configuracio.llegir(this)
-        // Al mode nit només surten els contactes permesos de nit.
+        // En un mode (nit, escola) només surten els contactes que permet.
         mostrarContactes(Normes.contactesDisponibles(config), PeticionsContacte.pendents(this, config))
         botoProposar.visibility = if (config.peticionsUrl != null) View.VISIBLE else View.GONE
     }
@@ -133,7 +134,7 @@ class ContactesActivity : AppCompatActivity() {
         }
     }
 
-    /** Diàleg per proposar un contacte nou: nom i número. */
+    /** Diàleg per proposar un contacte nou: nom, número i qui és. Tot és obligatori. */
     private fun obrirProposarContacte() {
         val config = Configuracio.llegir(this)
         val url = config.peticionsUrl ?: return
@@ -157,11 +158,18 @@ class ContactesActivity : AppCompatActivity() {
             inputType = InputType.TYPE_CLASS_PHONE
             maxLines = 1
         }
+        val campDescripcio = EditText(this).apply {
+            setHint(R.string.camp_descripcio)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(InputFilter.LengthFilter(PeticionsContacte.MAXIM_DESCRIPCIO))
+            maxLines = 1
+        }
         val camps = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(marge, marge / 2, marge, 0)
             addView(campNom)
             addView(campTelefon)
+            addView(campDescripcio)
         }
 
         val dialeg = AlertDialog.Builder(this)
@@ -177,14 +185,16 @@ class ContactesActivity : AppCompatActivity() {
             dialeg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val nom = campNom.text.toString().trim().take(30)
                 val telefon = PeticionsContacte.netejarNumero(campTelefon.text.toString())
+                val descripcio = campDescripcio.text.toString().trim()
                 when {
                     nom.isEmpty() -> campNom.error = getString(R.string.error_nom)
                     telefon == null -> campTelefon.error = getString(R.string.error_telefon)
                     PeticionsContacte.jaExisteix(this, config, telefon) ->
                         campTelefon.error = getString(R.string.error_ja_existeix)
+                    descripcio.length < 3 -> campDescripcio.error = getString(R.string.error_descripcio)
                     else -> {
                         dialeg.dismiss()
-                        enviarPeticio(url, nom, telefon)
+                        enviarPeticio(url, nom, telefon, descripcio)
                     }
                 }
             }
@@ -192,8 +202,8 @@ class ContactesActivity : AppCompatActivity() {
         dialeg.show()
     }
 
-    private fun enviarPeticio(url: String, nom: String, telefon: String) {
-        PeticionsContacte.enviar(this, url, nom, telefon) { ok ->
+    private fun enviarPeticio(url: String, nom: String, telefon: String, descripcio: String) {
+        PeticionsContacte.enviar(this, url, nom, telefon, descripcio) { ok ->
             runOnUiThread {
                 Toast.makeText(
                     this,

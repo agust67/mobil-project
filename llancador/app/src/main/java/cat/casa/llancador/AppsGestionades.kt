@@ -45,14 +45,11 @@ object AppsGestionades {
 
     private val IDS_INTEGRATS = listOf("rellotge", "calculadora", "camera")
 
-    /** Si cada app integrada es pot fer servir de nit quan HA encara no ho diu. */
-    private val INTEGRADES_DE_NIT = mapOf("rellotge" to true, "calculadora" to false, "camera" to false)
-
     /**
-     * El Rellotge no s'amaga mai del sistema de nit (només en treiem la icona de l'inici):
+     * El Rellotge no s'amaga mai del sistema per culpa d'un mode (només en treiem la icona de l'inici):
      * una app amagada no pot fer sonar les alarmes del matí.
      */
-    private const val MAI_AMAGAR_DE_NIT = "rellotge"
+    private const val MAI_AMAGAR_PER_MODE = "rellotge"
 
     /** Paquet de l'app que obriria aquesta intenció, o null si no n'hi ha cap (o n'hi ha més d'una). */
     private fun paquetQueObre(context: Context, intencio: Intent): String? {
@@ -102,7 +99,8 @@ object AppsGestionades {
 
     /**
      * Amaga les apps no permeses i torna a mostrar les que ara ho són.
-     * Al mode nit també amaga les apps «només de dia» (així no s'obren ni des d'una notificació).
+     * També amaga les que bloqueja el mode actiu (nit, escola) i les que no tenen més temps avui
+     * (així no s'obren ni des d'una notificació).
      * Només fa res si som Device Owner. Torna les apps que s'acaben d'amagar.
      */
     fun aplicar(context: Context, config: Configuracio): Set<String> {
@@ -113,19 +111,16 @@ object AppsGestionades {
         val jaAmagades = prefs.getStringSet(CLAU_AMAGADES, emptySet())!!.toMutableSet()
 
         val integrades = paquetsIntegrats(context)
-        val nit = Normes.modeNitActiu(config)
-        // El navegador amb horari només és permès dins la seva franja i mentre quedin minuts.
-        // De nit, només les apps permeses de nit (i les que no tenen casella, com Tailscale o ntfy).
+        // El navegador i els jocs només són permesos mentre els quedi temps.
+        // Els modes no bloquegen mai les apps sense casella (Tailscale, ntfy).
+        val senseTemps = TempsNavegador.bloquejats(context, config)
         val permeses = imprescindibles(context) +
             config.appsExtra
-                .filter { !nit || it.deNit || !it.casella }
+                .filter { !it.casella || !Normes.appBloquejada(config, it.paquet) }
                 .map { it.paquet }
-                .filterNot { TempsNavegador.bloquejat(context, config, it) } +
+                .filterNot { it in senseTemps } +
             config.apps
-                .filter { id ->
-                    !nit || id == MAI_AMAGAR_DE_NIT ||
-                        Normes.integradaDeNit(config, id, INTEGRADES_DE_NIT[id] ?: true)
-                }
+                .filter { id -> id == MAI_AMAGAR_PER_MODE || !Normes.appBloquejada(config, id) }
                 .mapNotNull { integrades[it] }
         val araAmagades = mutableSetOf<String>()
 

@@ -5,7 +5,7 @@
 input_select:
   # Barra fixa de baix de l'inici (com el Dock de l'iPhone): 4 apps, d'esquerra a dreta.
   # «Cap» = forat buit. Si totes són «Cap», el mòbil posa Telèfon, Xat, Càmera i Llanterna.
-  # Una app de la barra només hi surt si està permesa (i, de nit, si és «Sempre»).
+  # Una app de la barra només hi surt si està activada i cap mode la bloqueja.
   mobil_barra_1:
     name: Mòbil · barra de baix 1
     icon: mdi:dock-bottom
