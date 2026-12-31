@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Tancar el navegador i els jocs, i canviar de mode, a l'hora exacta (Android el dona en instal·lar). -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Per trucar directament als contactes permesos. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Per baixar la configuració del servidor de casa. -->

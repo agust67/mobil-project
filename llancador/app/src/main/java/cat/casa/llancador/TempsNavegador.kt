@@ -226,10 +226,10 @@ object TempsNavegador {
             alarmes.cancel(accio)
             return
         }
-        // Uns segons de marge perquè, en revisar, els minuts ja s'hagin acabat. Una alarma
-        // normal la pot endarrerir Android uns quants minuts; amb una finestra de 30 segons
-        // salta a temps (mentre es navega, el mòbil està despert).
-        alarmes.setWindow(AlarmManager.RTC_WAKEUP, quan + 15_000L, 30_000L, accio)
+        // Alarma exacta (permís USE_EXACT_ALARM): amb setWindow, Android pot allargar una finestra curta
+        // fins a 10 minuts, i el joc continuava obert. Un segon de marge perquè, en revisar, els minuts
+        // ja s'hagin acabat; si encara no (l'app ha trigat a obrir-se), es torna a programar.
+        alarmes.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quan + 1_000L, accio)
     }
 }
 
